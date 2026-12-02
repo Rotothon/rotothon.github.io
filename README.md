@@ -1,5 +1,5 @@
-# Viritinsovellus – harjoitus
+# Rotothon – harjoitus
 
-Static rehearsal site: an app shell with four tabs; each tab opens the microphone on a tap and shows
-the input level. Used to check that the hosting, https and the microphone work on a phone.
-Run locally: `./serve.sh` and open http://127.0.0.1:8098/
+Harjoitusversio: neljä välilehteä, joista jokainen on mikrofonitesti (napautus käynnistää mikrofonin ja
+näyttää äänitason). Tällä tarkistetaan, että julkaisu, https ja mikrofoni toimivat puhelimessa.
+Paikallisesti: `./serve.sh` ja avaa http://127.0.0.1:8098/
