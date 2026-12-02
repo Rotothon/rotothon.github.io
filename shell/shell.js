@@ -38,7 +38,7 @@ async function loadJSON(path) {
 
 async function refreshMessages() {
   try {
-    const msgs = await loadJSON('customer/messages.json');
+    const msgs = await loadJSON(window.MESSAGES || 'customer/messages.json');
     const list = document.getElementById('message-list');
     list.replaceChildren(...msgs.map(m => {
       const li = document.createElement('li');

@@ -1,5 +1,5 @@
 name: pages
-# Deploys the whole app (shell + every team's tab) as one static site.
+# Deploys the whole app (shell + every tab) as one static site.
 # Every push to main redeploys. At the deadline the jury deploys the frozen `final` tag
 # (workflow_dispatch on ref `final`), which freezes all tabs at once.
 on:
