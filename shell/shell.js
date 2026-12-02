@@ -1,6 +1,6 @@
-// App shell (jury-owned). One tab per team; the active team's page runs in an iframe with mic access.
-// Only the active tab is loaded, so switching tabs releases the previous team's microphone.
-const TEAMS = window.TABS; // from shell/tabs.js
+// App shell (jury-owned). One tab per folder under teams/; the active tab's page runs in an iframe
+// with mic access. Only the active tab is loaded, so switching tabs releases the previous tab's microphone.
+const TABS = window.TABS; // from shell/tabs.js
 const frame = document.getElementById('frame');
 const tabs = document.getElementById('tabs');
 const versionEl = document.getElementById('version');
@@ -10,18 +10,18 @@ let version = null;
 function bust(url) { return version ? `${url}?v=${version.sha.slice(0, 7)}` : url; }
 
 function show(id) {
-  const team = TEAMS.find(t => t.id === id) || TEAMS[0];
-  for (const b of tabs.children) b.setAttribute('aria-selected', String(b.dataset.id === team.id));
+  const tab = TABS.find(t => t.id === id) || TABS[0];
+  for (const b of tabs.children) b.setAttribute('aria-selected', String(b.dataset.id === tab.id));
   frame.src = 'about:blank';
-  frame.src = bust(`teams/${team.id}/index.html`);
-  direct.href = bust(`teams/${team.id}/index.html`);
-  const tv = version && version.teams && version.teams[team.id];
-  versionEl.textContent = tv ? `${team.name}: versio ${tv.sha} · ${tv.date.slice(11, 16)}` +
-    (version.ref === 'final' ? ' · LOPULLINEN' : '') : `${team.name}: versio –`;
-  if (location.hash !== `#${team.id}`) history.replaceState(null, '', `#${team.id}`);
+  frame.src = bust(`teams/${tab.id}/index.html`);
+  direct.href = bust(`teams/${tab.id}/index.html`);
+  const tv = version && version.teams && version.teams[tab.id];
+  versionEl.textContent = tv ? `${tab.name}: versio ${tv.sha} · ${tv.date.slice(11, 16)}` +
+    (version.ref === 'final' ? ' · LOPULLINEN' : '') : `${tab.name}: versio –`;
+  if (location.hash !== `#${tab.id}`) history.replaceState(null, '', `#${tab.id}`);
 }
 
-for (const t of TEAMS) {
+for (const t of TABS) {
   const b = document.createElement('button');
   b.textContent = t.name;
   b.dataset.id = t.id;
