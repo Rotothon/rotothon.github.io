@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="fi">
+<head>
+  <meta charset="utf-8">
+  <!-- Content-Security-Policy: the audio never leaves the phone. Required by the rules; do not change or remove. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob: mediastream:; font-src 'self' data:; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Viritinsovellus – harjoitus</title>
+  <link rel="stylesheet" href="shell/shell.css">
+</head>
+<body>
+  <!-- App shell: owned by the jury. Teams work only in teams/<team>/; their index.html runs in the tab's frame. -->
+  <header>
+    <h1>Viritinsovellus (harjoitus)</h1>
+    <nav id="tabs" role="tablist"></nav>
+  </header>
+  <section id="messages" hidden>
+    <h2>Viestit</h2>
+    <ul id="message-list"></ul>
+  </section>
+  <main>
+    <iframe id="frame" title="Välilehti" allow="microphone; autoplay"></iframe>
+  </main>
+  <footer>
+    <span id="version">versio –</span>
+    <a id="direct" href="#" target="_blank" rel="noopener">avaa omana sivunaan</a>
+  </footer>
+  <script src="shell/tabs.js"></script>
+  <script src="shell/shell.js"></script>
+</body>
+</html>

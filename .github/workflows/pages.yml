@@ -1,0 +1,46 @@
+name: pages
+# Deploys the whole app (shell + every team's tab) as one static site.
+# Every push to main redeploys. At the deadline the jury deploys the frozen `final` tag
+# (workflow_dispatch on ref `final`), which freezes all tabs at once.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Build the site and stamp versions
+        run: |
+          mkdir -p _site
+          rsync -a --exclude .git --exclude .github --exclude _site ./ _site/
+          python3 - <<'PY'
+          import json, os, subprocess
+          def git(*a): return subprocess.run(["git", *a], capture_output=True, text=True).stdout.strip()
+          teams = {}
+          for t in sorted(os.listdir("teams")):
+              h, d = (git("log", "-1", "--format=%h %cI", "--", f"teams/{t}").split(" ") + ["", ""])[:2]
+              teams[t] = {"sha": h, "date": d}
+          v = {"sha": os.environ["GITHUB_SHA"], "ref": os.environ["GITHUB_REF_NAME"], "teams": teams}
+          json.dump(v, open("_site/version.json", "w"), indent=1)
+          print(v)
+          PY
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v4
