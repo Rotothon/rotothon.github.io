@@ -1,6 +1,6 @@
 // App shell (jury-owned). One tab per folder under teams/; the active tab's page runs in an iframe
 // with mic access. Only the active tab is loaded, so switching tabs releases the previous tab's microphone.
-const TABS = window.TABS; // from shell/tabs.js
+const TAB_LIST = window.TABS; // from shell/tabs.js
 const frame = document.getElementById('frame');
 const tabs = document.getElementById('tabs');
 const versionEl = document.getElementById('version');
@@ -10,7 +10,7 @@ let version = null;
 function bust(url) { return version ? `${url}?v=${version.sha.slice(0, 7)}` : url; }
 
 function show(id) {
-  const tab = TABS.find(t => t.id === id) || TABS[0];
+  const tab = TAB_LIST.find(t => t.id === id) || TAB_LIST[0];
   for (const b of tabs.children) b.setAttribute('aria-selected', String(b.dataset.id === tab.id));
   frame.src = 'about:blank';
   frame.src = bust(`teams/${tab.id}/index.html`);
@@ -21,7 +21,7 @@ function show(id) {
   if (location.hash !== `#${tab.id}`) history.replaceState(null, '', `#${tab.id}`);
 }
 
-for (const t of TABS) {
+for (const t of TAB_LIST) {
   const b = document.createElement('button');
   b.textContent = t.name;
   b.dataset.id = t.id;
