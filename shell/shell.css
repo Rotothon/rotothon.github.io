@@ -16,5 +16,9 @@ main { flex: 1; min-height: 0; }
 iframe { width: 100%; height: 100%; border: 0; background: #111; display: block; }
 footer { display: flex; justify-content: space-between; gap: 1rem; padding: .3rem 1rem; font-size: .75rem; color: var(--muted); }
 footer a { color: var(--muted); }
-#messages { max-height: 40vh; overflow-y: auto; }
+#messages { max-height: 25vh; overflow-y: auto; }
+#messages h2 { cursor: pointer; }
+#messages h2::after { content: ' ▾'; color: var(--muted); }
+#messages.folded h2::after { content: ' ▸ (napauta)'; }
+#messages.folded ul { display: none; }
 #messages li { white-space: pre-line; }

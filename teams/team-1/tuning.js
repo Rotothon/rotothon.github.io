@@ -1,0 +1,1 @@
+const STRINGS=[{name:"E2",hz:82.41},{name:"A2",hz:110},{name:"D3",hz:146.38},{name:"G3",hz:196},{name:"B3",hz:246.94},{name:"E4",hz:329.63}],IN_TUNE_CENTS=15;function centsOff(n,e){return 1200*Math.log2(e/n)}function nearestString(n){return STRINGS.reduce((e,t)=>Math.abs(centsOff(n,t.hz))<Math.abs(centsOff(n,e.hz))?t:e)}function binToHz(n,e,t=44100){return n*t/e}

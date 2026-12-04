@@ -1,7 +1,8 @@
-window.MESSAGES = 'viestit/viestit.json';
+// The app's tabs: folder under teams/ and the tab label; MESSAGES is the jury-written messages file.
+window.MESSAGES = 'customer/messages.json';
 window.TABS = [
-  { id: 'tab-1', name: 'Välilehti 1' },
-  { id: 'tab-2', name: 'Välilehti 2' },
-  { id: 'tab-3', name: 'Välilehti 3' },
-  { id: 'tab-4', name: 'Välilehti 4' },
+  { id: 'team-1', name: 'Tiimi 1' },
+  { id: 'team-2', name: 'Tiimi 2' },
+  { id: 'team-3', name: 'Tiimi 3' },
+  { id: 'team-robot', name: 'Team Robot' },
 ];

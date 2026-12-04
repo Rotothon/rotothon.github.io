@@ -1,0 +1,27 @@
+{
+ "sha": "0061e2e0a2e641225d75a7d56da399e472dd204a",
+ "ref": "main",
+ "minified": true,
+ "teams": {
+  "team-1": {
+   "sha": "6d9837d",
+   "ref": "main",
+   "date": "2026-12-04T15:18:07+02:00"
+  },
+  "team-2": {
+   "sha": "66a1647",
+   "ref": "main",
+   "date": "2026-12-04T15:18:12+02:00"
+  },
+  "team-3": {
+   "sha": "30ab0c5",
+   "ref": "main",
+   "date": "2026-12-04T15:18:19+02:00"
+  },
+  "team-robot": {
+   "sha": "0f4becb",
+   "ref": "main",
+   "date": "2026-12-04T09:54:05+02:00"
+  }
+ }
+}
