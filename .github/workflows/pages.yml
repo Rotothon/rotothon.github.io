@@ -1,7 +1,8 @@
 name: pages
-# Deploys the whole app (shell + every tab) as one static site.
-# Every push to main redeploys. At the deadline the jury deploys the frozen `final` tag
-# (workflow_dispatch on ref `final`), which freezes all tabs at once.
+# The public site's own workflow (lives in rotothon.github.io as .github/workflows/pages.yml; the jury's build-site
+# writes it there when the jury variable SITE_PAGES_WORKFLOW is "true"). It deploys this repo's files AS THEY ARE:
+# the jury build already made them (version.json included); nothing is rebuilt or rewritten here.
+# Needs Pages source = "GitHub Actions" (build_type=workflow): GitHub's 10-builds/hour soft limit doesn't apply then.
 on:
   push:
     branches: [main]
@@ -10,37 +11,21 @@ permissions:
   contents: read
   pages: write
   id-token: write
-concurrency:
+concurrency:            # one deploy at a time; a newer push replaces the queued one, a running deploy completes
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - name: Build the site and stamp versions
-        run: |
-          mkdir -p _site
-          rsync -a --exclude .git --exclude .github --exclude _site ./ _site/
-          python3 - <<'PY'
-          import json, os, subprocess
-          def git(*a): return subprocess.run(["git", *a], capture_output=True, text=True).stdout.strip()
-          teams = {}
-          for t in sorted(os.listdir("teams")):
-              h, d = (git("log", "-1", "--format=%h %cI", "--", f"teams/{t}").split(" ") + ["", ""])[:2]
-              teams[t] = {"sha": h, "date": d}
-          v = {"sha": os.environ["GITHUB_SHA"], "ref": os.environ["GITHUB_REF_NAME"], "teams": teams}
-          json.dump(v, open("_site/version.json", "w"), indent=1)
-          print(v)
-          PY
       - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v3   # leaves out .git and .github
         with:
-          path: _site
+          path: .
       - id: deployment
         uses: actions/deploy-pages@v4
