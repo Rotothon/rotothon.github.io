@@ -4,9 +4,9 @@
  "minified": true,
  "teams": {
   "team-1": {
-   "sha": "6e90ed0",
+   "sha": "806a1ed",
    "ref": "main",
-   "date": "2026-12-04T15:41:39+02:00"
+   "date": "2026-12-04T15:47:52+02:00"
   },
   "team-2": {
    "sha": "ff32745",
