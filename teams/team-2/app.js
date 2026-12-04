@@ -1,1 +1,485 @@
-(function(){"use strict";const u=n=>document.getElementById(n),E=u("spectrum"),C=u("waterfall"),ft=E.getContext("2d"),dt=C.getContext("2d"),j={min:65,max:1400},B={min:30,max:5e3},ut=20,I=70,h={min:j.min,max:j.max};let tt="full",S=null,v=-30,N=!0;const w=(n,i)=>Math.log(n/h.min)/Math.log(h.max/h.min)*i,W=(n,i)=>h.min*Math.pow(h.max/h.min,n/i),nt=()=>1200*Math.log2(h.max/h.min);function G(n,i){let e=Math.log(i/n);const o=ut/1200*Math.LN2,t=Math.log(B.max/B.min),c=Math.log(n)+e/2;e=Math.min(t,Math.max(o,e));let l=c-e/2;l=Math.min(Math.log(B.max)-e,Math.max(Math.log(B.min),l));const a=Math.exp(l),r=Math.exp(l+e);(Math.abs(a-h.min)>1e-6||Math.abs(r-h.max)>1e-6)&&(N=!0),h.min=a,h.max=r}function U(n,i){const e=Math.log(h.max/h.min),o=Math.log(h.min)+n*e,t=e/i;G(Math.exp(o-n*t),Math.exp(o+(1-n)*t))}function L(n){tt=n,u("zoom-full").classList.toggle("on",n==="full"),u("zoom-string").classList.toggle("on",n==="string"),n==="full"&&G(j.min,j.max)}let F=null,X=50;function et(n){if(tt!=="string"||!n.string)return;const i=Math.abs(n.cents)*1.25;let e=50;for(const t of[50,100,200,400])if(e=t,t>=i)break;(n.string!==F||e>X||e<X/2)&&(F=n.string,X=e);const o=Math.pow(2,X/1200);G(F.hz/o,F.hz*o)}const k=new Map;let $=0;function it(n){n.addEventListener("pointerdown",e=>{n.setPointerCapture(e.pointerId),k.set(e.pointerId,e.clientX),$=0}),n.addEventListener("pointermove",e=>{if(!k.has(e.pointerId))return;const o=n.clientWidth,t=k.get(e.pointerId);if(k.set(e.pointerId,e.clientX),k.size===1){const c=e.clientX-t;if(!c)return;const l=Math.pow(h.max/h.min,-c/o);L("manual"),G(h.min*l,h.max*l)}else if(k.size===2){const c=[...k.values()],l=Math.abs(c[0]-c[1]),a=n.getBoundingClientRect();$>10&&l>10&&(L("manual"),U(((c[0]+c[1])/2-a.left)/o,l/$)),$=l}});const i=e=>{k.delete(e.pointerId),$=0};n.addEventListener("pointerup",i),n.addEventListener("pointercancel",i),n.addEventListener("wheel",e=>{e.preventDefault();const o=n.getBoundingClientRect();L("manual"),U((e.clientX-o.left)/o.width,Math.exp(-e.deltaY*.003))},{passive:!1})}it(E),it(C),u("zoom-full").addEventListener("click",()=>L("full")),u("zoom-string").addEventListener("click",()=>{F=null,L("string"),S&&et(S)}),u("zoom-in").addEventListener("click",()=>{L("manual"),U(ot(),2)}),u("zoom-out").addEventListener("click",()=>{L("manual"),U(ot(),.5)});function ot(){if(S&&S.hz){const n=w(S.hz,1);if(n>.05&&n<.95)return n}return .5}function Y(n){const i=Math.min(window.devicePixelRatio||1,3),e=Math.max(1,Math.round(n.clientWidth*i)),o=Math.max(1,Math.round(n.clientHeight*i));return(n.width!==e||n.height!==o)&&(n.width=e,n.height=o,N=!0),i}function lt(n,i,e){const o=i/n.binHz,t=e/n.binHz,c=n.db.length;if(t>=c-1)return-120;if(t-o<1){const a=(o+t)/2,r=Math.floor(a),M=a-r;return n.db[r]+(n.db[r+1]-n.db[r])*M}let l=-200;for(let a=Math.ceil(o);a<=t;a++)n.db[a]>l&&(l=n.db[a]);return l}const mt=900;function st(n,i,e){e.fill(0);const o=n.db.length,t=Math.max(1,Math.floor((h.min-8)/n.binHz)),c=Math.min(o-1,Math.ceil((h.max+8)/n.binHz));for(let l=t;l<=c;l++){const a=n.instHz[l];a<=h.min||a>=h.max||(e[Math.floor(w(a,i))]+=Math.pow(10,n.db[l]/10))}for(let l=0;l<i;l++)e[l]=e[l]>0?10*Math.log10(e[l])-n.lobeDb:-200;return e}const at=n=>!!n.instHz&&nt()<=mt;let _=new Float32Array(1),P=new Float32Array(1);const ct="#6fb7ff",pt="#ffb020",Z="#3cdc82",gt=["#ff6b6b","#ffb020","#ffe45c","#5ee6a8","#5cc8ff","#c79bff"];function J(n){const i=Y(E),e=E.width,o=E.height,t=ft,c=n.spectrum;t.clearRect(0,0,e,o);const l=30*i,a=16*i,r=o-l-a,M=s=>l+(1-(s-(v-I))/I)*r;t.font=`${11*i}px -apple-system, system-ui, sans-serif`,t.textBaseline="alphabetic";const p=nt(),f=n.string||nearestString(Math.sqrt(h.min*h.max));if(t.strokeStyle="#16202b",t.fillStyle="#62738a",t.lineWidth=i,t.textAlign="center",p<=900){let s=100;for(const m of[1,2,5,10,20,50,100])if(s=m,m/p*e>=44*i)break;const d=Math.ceil(1200*Math.log2(h.min/f.hz)/s),g=Math.floor(1200*Math.log2(h.max/f.hz)/s);for(let m=d;m<=g;m++){const b=w(f.hz*Math.pow(2,m*s/1200),e);t.beginPath(),t.moveTo(b,l),t.lineTo(b,o-a),t.stroke();const R=m*s;t.fillText((R>0?"+":R<0?"\u2212":"")+Math.abs(R)+" c",b,o-4*i)}}else for(const s of[50,100,200,300,500,700,1e3,1500,2e3,3e3,4e3]){if(s<=h.min||s>=h.max)continue;const d=w(s,e);t.beginPath(),t.moveTo(d,l),t.lineTo(d,o-a),t.stroke(),t.fillText(s+" Hz",d,o-4*i)}const z=Math.pow(2,IN_TUNE_CENTS/1200);for(const s of STRINGS){const d=w(s.hz/z,e),g=w(s.hz*z,e);g<0||d>e||g-d<2||(t.fillStyle="rgba(60, 220, 130, 0.13)",t.fillRect(d,l,g-d,r))}t.beginPath(),t.moveTo(0,o-a);for(let s=0;s<e;s++)t.lineTo(s,Math.min(o-a,M(lt(c,W(s,e),W(s+1,e)))));t.lineTo(e,o-a),t.closePath();const T=t.createLinearGradient(0,l,0,o-a);T.addColorStop(0,"rgba(120, 200, 255, 0.95)"),T.addColorStop(1,"rgba(40, 90, 160, 0.25)");const y=at(c);if(t.globalAlpha=y?.3:1,t.fillStyle=T,t.fill(),t.globalAlpha=1,y){_.length!==e&&(_=new Float32Array(e)),st(c,e,_),t.fillStyle="#eaf6ff";const s=v-I,d=1.5*i;for(let g=0;g<e;g++){if(_[g]<=s)continue;const m=M(_[g]);t.fillRect(g-d,m,2*d,o-a-m)}}for(const s of STRINGS){const d=w(s.hz,e);if(d<-20||d>e+20)continue;const g=n.pitches&&n.pitches.find(b=>b.string===s&&n.mode==="strum"),m=n.string===s||!!g;t.strokeStyle=m?(g?g.inTune:n.inTune)?Z:"#ffffff":ct,t.globalAlpha=m?1:.7,t.lineWidth=(m?2:1)*i,t.setLineDash([5*i,4*i]),t.beginPath(),t.moveTo(d,15*i),t.lineTo(d,o-a),t.stroke(),t.setLineDash([]),t.fillStyle=t.strokeStyle,t.textAlign="center",t.font=`${m?"bold ":""}${12*i}px -apple-system, system-ui, sans-serif`,t.fillText(s.name,d,12*i),t.font=`${8*i}px -apple-system, system-ui, sans-serif`,t.textAlign="left",t.fillText(s.label,d+6*i,13*i),t.globalAlpha=1}const A=n.pitches&&n.pitches.length?n.pitches.map((s,d)=>({harmonics:s.harmonics,ok:s.inTune,color:gt[(s.string?s.string.index:d)%6],label:n.mode==="chord"?s.noteName||s.note:s.string.name})):[{harmonics:n.harmonics,ok:n.inTune,color:pt,label:null}];t.font=`${10*i}px -apple-system, system-ui, sans-serif`;for(const s of A){let d=-1e9;s.harmonics.forEach((g,m)=>{const b=w(g,e);if(b<0||b>e)return;t.strokeStyle=t.fillStyle=s.label?s.color:s.ok?Z:s.color,t.globalAlpha=n.held?.4:m===0?1:.6,t.lineWidth=(m===0?2:1)*i,s.label&&m>0&&t.setLineDash([2*i,3*i]),t.beginPath(),t.moveTo(b,28*i),t.lineTo(b,o-a),t.stroke(),t.setLineDash([]),t.beginPath(),t.moveTo(b-4*i,22*i),t.lineTo(b+4*i,22*i),t.lineTo(b,28*i),t.closePath(),t.fill(),t.textAlign="left";const R=s.label?m===0?s.label:"":m+1+"\xD7";R&&b-d>26*i&&(s.label&&(t.font=`bold ${12*i}px -apple-system, system-ui, sans-serif`),t.fillText(R,b+5*i,(s.label?40:27)*i),t.font=`${10*i}px -apple-system, system-ui, sans-serif`,d=b),t.globalAlpha=1})}}const K=u("envelope"),bt=K.getContext("2d"),D=8;function rt(n){const i=Y(K),e=K.width,o=K.height,t=bt;t.clearRect(0,0,e,o);const c=13*i,l=o-c-3*i;t.font=`${10*i}px -apple-system, system-ui, sans-serif`,t.textAlign="center",t.fillStyle="#62738a",t.strokeStyle="#16202b",t.lineWidth=i;for(let f=0;f<=D;f++){const z=f/D*e;t.beginPath(),t.moveTo(z,0),t.lineTo(z,o-c),t.stroke(),f>0&&f<D&&t.fillText(f+" Hz",z,o-2*i)}const a=n.envelope,r=n.beatHz;if(t.textAlign="right",!a){t.fillStyle="#62738a",t.fillText("Verhok\xE4yr\xE4n spektri: soita kahta kielt\xE4 samaan s\xE4veleen",e-6*i,12*i);return}const M=-8,p=46;t.beginPath(),t.moveTo(0,o-c);for(let f=0;f<e;f++){const z=f/e*D/a.binHz,T=Math.floor(z),y=a.db[T]+((a.db[T+1]||a.db[T])-a.db[T])*(z-T);t.lineTo(f,3*i+Math.min(1,Math.max(0,(M-y)/p))*l)}if(t.lineTo(e,o-c),t.closePath(),t.fillStyle=r>0?"rgba(255, 176, 32, 0.8)":"rgba(90, 150, 210, 0.6)",t.fill(),t.font=`bold ${12*i}px -apple-system, system-ui, sans-serif`,r>0){const f=r/D*e;t.strokeStyle="#ffffff",t.lineWidth=2*i,t.beginPath(),t.moveTo(f,0),t.lineTo(f,o-c),t.stroke(),t.fillStyle="#ffb020",t.fillText("Huojunta "+r.toFixed(2)+" Hz \u2013 kielet eri vireess\xE4",e-6*i,13*i)}else t.fillStyle=Z,t.fillText("Ei huojuntaa",e-6*i,13*i)}let ht="";function xt(n){const i=u("chips"),e=n.mode==="strum"?STRINGS.map(t=>({s:t,q:n.pitches.find(c=>c.string===t),name:t.name,sub:t.label})):n.pitches.map(t=>({q:t,name:t.noteName||t.note,sub:t.string?t.string.label:""})),o=n.mode+e.map(t=>t.name+t.sub).join();o!==ht&&(ht=o,i.innerHTML=e.map(()=>'<div class="chip"><b></b><span></span></div>').join("")),e.forEach((t,c)=>{const l=i.children[c];l.className="chip"+(t.q?t.q.inTune?" ok":"":" off"),l.firstChild.innerHTML=t.name+"<small>"+t.sub+"</small>";const a=t.q?t.q.cents:null;l.lastChild.textContent=a==null?"\u2013":Math.abs(a)<.05?"0.0":(a>0?"+":"\u2212")+Math.abs(a).toFixed(1)})}const V=new Uint8ClampedArray(256*3);(function(){const i=[[0,5,8,12],[.3,30,20,90],[.55,170,40,100],[.8,250,150,40],[1,255,255,210]];for(let e=0;e<256;e++){const o=e/255;let t=1;for(;t<i.length-1&&o>i[t][0];)t++;const c=i[t-1],l=i[t],a=(o-c[0])/(l[0]-c[0]);for(let r=0;r<3;r++)V[e*3+r]=c[r+1]+(l[r+1]-c[r+1])*a}})();let H=null;function Mt(n){const i=Y(C),e=C.width,o=C.height,t=dt,c=Math.max(1,Math.round(1.5*i));N?(t.fillStyle="#05080c",t.fillRect(0,0,e,o)):t.drawImage(C,0,0,e,o-c,0,c,e,o-c),(!H||H.width!==e||H.height!==c)&&(H=t.createImageData(e,c));const l=H.data,a=n.spectrum,r=at(a);r&&(P.length!==e&&(P=new Float32Array(e)),st(a,e,P));const M=Math.round(i);for(let p=0;p<e;p++){let f;if(r){f=-200;for(let y=Math.max(0,p-M);y<=Math.min(e-1,p+M);y++)P[y]>f&&(f=P[y])}else f=lt(a,W(p,e),W(p+1,e));const z=(f-(v-I))/I,T=Math.max(0,Math.min(255,Math.round(z*255)))*3;for(let y=0;y<c;y++){const A=(y*e+p)*4;l[A]=V[T],l[A+1]=V[T+1],l[A+2]=V[T+2],l[A+3]=255}}t.putImageData(H,0,0);for(const p of STRINGS){const f=w(p.hz,e);f>=0&&f<=e&&Math.round(n.t*33)%4===0&&(t.fillStyle=ct,t.fillRect(f-i/2,0,i,c))}}const O=50;u("zone").style.left=50-IN_TUNE_CENTS/O*50+"%",u("zone").style.width=IN_TUNE_CENTS/O*100+"%";function x(n,i){const e=u(n);e.textContent!==i&&(e.textContent=i)}function Tt(n){document.body.classList.toggle("note",!!n.string),document.body.classList.toggle("intune",!!n.inTune),document.body.classList.toggle("held",!!n.held),x("level",Math.round(n.level*100)+" % taso");const i=n.mode==="strum"||n.mode==="chord";if(document.body.classList.toggle("poly",i),n.mode!=="silent"&&(x("beat",n.beatHz!=null?n.beatHz.toFixed(2):""),x("pitches",n.pitches.map(l=>l.hz.toFixed(1)).join(" ")),x("chord",n.chord?n.chord.name:"")),i){const l=n.pitches.length,a=n.pitches.filter(M=>M.inTune).length,r=n.pitches.reduce((M,p)=>Math.abs(p.cents)>Math.abs(M.cents)?p:M);n.mode==="strum"?(u("string").textContent=a+"/"+l,x("cents","R\xE4mpytys"),x("hint",n.inTune?"KAIKKI VIREESS\xC4 \u2713":`${r.string.name}${r.string.label}: ${r.cents<0?"liian matala \u2013 kirist\xE4 \u2191":"liian korkea \u2013 l\xF6ys\xE4\xE4 \u2193"}`)):(u("string").textContent=n.chord.name,x("cents","Sointu: "+n.chord.tones.join(" \u2013 ")),x("hint",n.inTune?"S\xE4velet vireess\xE4 \u2713":`${r.noteName}${r.string?" (kieli "+r.string.label+")":""}: ${r.cents<0?"matala":"korkea"} ${Math.abs(r.cents).toFixed(0)} c`)),x("hz",n.pitches[0].hz.toFixed(2)),xt(n);return}if(!n.string){u("string").textContent="\u2013",x("cents","\xA0"),x("hint","Soita kieli, r\xE4mpytys tai sointu.");return}const e=n.string,o=n.cents;u("string").innerHTML=e.name+"<small>"+e.label+"</small>",x("hz",n.hz.toFixed(2));const t=Math.abs(o)<.05?"0.0":(o>0?"+":"\u2212")+Math.abs(o).toFixed(1);x("cents",t+" sentti\xE4"),x("hint",n.beatHz>0?`Huojuu ${n.beatHz.toFixed(2)} Hz \u2013 kaksi kielt\xE4 eri vireess\xE4`:n.inTune?"VIREESS\xC4 \u2713":o<0?"Liian matala \u2013 kirist\xE4 \u2191":"Liian korkea \u2013 l\xF6ys\xE4\xE4 \u2193");const c=50+Math.max(-O,Math.min(O,o))/O*50;u("needle").style.left=c+"%"}function yt(n){S=n,et(n);let i=-200;const e=n.spectrum,o=Math.floor(h.min/e.binHz),t=Math.min(e.db.length-1,Math.ceil(h.max/e.binHz));for(let l=o;l<=t;l++)e.db[l]>i&&(i=e.db[l]);const c=Math.max(i+6,-55);v=c>v?c:v+(c-v)*.03,Tt(n),J(n),Mt(n),rt(n),N=!1}function Q(){return{t:0,mode:"silent",pitches:[],chord:null,beatHz:null,envelope:null,string:null,cents:null,inTune:!1,held:!1,hz:null,level:0,harmonics:[],spectrum:{binHz:1,db:new Float32Array(6e3).fill(-120)}}}function q(){TunerEngine.running||(N=!0,J(S||Q()),rt(S||Q()))}window.addEventListener("resize",q),requestAnimationFrame(q),E.addEventListener("pointermove",()=>{TunerEngine.running||J(S||Q())});for(const n of["zoom-full","zoom-in","zoom-out"])u(n).addEventListener("click",q);u("start").addEventListener("click",async()=>{const n=u("status");try{n.textContent="Avataan mikrofonia\u2026",TunerEngine.onFrame(yt),await TunerEngine.start(),document.body.classList.add("running"),n.textContent=`Mikrofoni p\xE4\xE4ll\xE4 (${TunerEngine.sampleRate} Hz). Spektri\xE4 voi vet\xE4\xE4 ja nipist\xE4\xE4.`}catch(i){n.textContent=`Mikrofonia ei saatu: ${i.message}`}}),/[?&]autostart\b/.test(location.search)&&u("start").click()})();
+// Plain working page on top of window.TunerEngine: spectrum with string targets and harmonic cursor families,
+// zoomable frequency band, nearest string + cents + in-tune state, waterfall, envelope spectrum for beats,
+// per-string chips for strum and chord. All drawing reads engine frames.
+
+(function () {
+  'use strict';
+
+  const $ = id => document.getElementById(id);
+  const specCanvas = $('spectrum'), fallCanvas = $('waterfall');
+  const sctx = specCanvas.getContext('2d'), wctx = fallCanvas.getContext('2d');
+
+  const FULL = { min: 65, max: 1400 };
+  const LIMIT = { min: 30, max: 5000 };
+  const MIN_SPAN_CENTS = 20;
+  const DB_RANGE = 70;
+  const view = { min: FULL.min, max: FULL.max };
+  let zoomMode = 'full';       // 'full' | 'string' (follows the sounding string) | 'manual'
+  let lastFrame = null, topDb = -30, viewChanged = true;
+
+  // ---------- frequency axis (logarithmic: equal cents are equal pixels) ----------
+  const xOf = (hz, w) => (Math.log(hz / view.min) / Math.log(view.max / view.min)) * w;
+  const hzAt = (x, w) => view.min * Math.pow(view.max / view.min, x / w);
+  const spanCents = () => 1200 * Math.log2(view.max / view.min);
+
+  function setView(min, max) {
+    let span = Math.log(max / min);
+    const minSpan = (MIN_SPAN_CENTS / 1200) * Math.LN2, maxSpan = Math.log(LIMIT.max / LIMIT.min);
+    const centre = Math.log(min) + span / 2;
+    span = Math.min(maxSpan, Math.max(minSpan, span));
+    let lo = centre - span / 2;
+    lo = Math.min(Math.log(LIMIT.max) - span, Math.max(Math.log(LIMIT.min), lo));
+    const nMin = Math.exp(lo), nMax = Math.exp(lo + span);
+    if (Math.abs(nMin - view.min) > 1e-6 || Math.abs(nMax - view.max) > 1e-6) viewChanged = true;
+    view.min = nMin; view.max = nMax;
+  }
+
+  function zoomAt(frac, factor) {
+    const span = Math.log(view.max / view.min), c = Math.log(view.min) + frac * span;
+    const n = span / factor;
+    setView(Math.exp(c - frac * n), Math.exp(c + (1 - frac) * n));
+  }
+
+  function setMode(m) {
+    zoomMode = m;
+    $('zoom-full').classList.toggle('on', m === 'full');
+    $('zoom-string').classList.toggle('on', m === 'string');
+    if (m === 'full') setView(FULL.min, FULL.max);
+  }
+
+  // In string mode the band is centred on the target of the sounding string, as narrow as the offset allows.
+  let followed = null, followHalf = 50;
+  function followString(frame) {
+    if (zoomMode !== 'string' || !frame.string) return;
+    const need = Math.abs(frame.cents) * 1.25;
+    let half = 50;
+    for (const h of [50, 100, 200, 400]) { half = h; if (h >= need) break; }
+    if (frame.string !== followed || half > followHalf || half < followHalf / 2) {
+      followed = frame.string; followHalf = half;
+    }
+    const r = Math.pow(2, followHalf / 1200);
+    setView(followed.hz / r, followed.hz * r);
+  }
+
+  // ---------- gestures: drag pans, pinch and wheel zoom ----------
+  const pointers = new Map();
+  let pinchDist = 0;
+  function attachGestures(canvas) {
+    canvas.addEventListener('pointerdown', e => {
+      canvas.setPointerCapture(e.pointerId);
+      pointers.set(e.pointerId, e.clientX);
+      pinchDist = 0;
+    });
+    canvas.addEventListener('pointermove', e => {
+      if (!pointers.has(e.pointerId)) return;
+      const w = canvas.clientWidth, prev = pointers.get(e.pointerId);
+      pointers.set(e.pointerId, e.clientX);
+      if (pointers.size === 1) {
+        const dx = e.clientX - prev;
+        if (!dx) return;
+        const r = Math.pow(view.max / view.min, -dx / w);
+        setMode('manual');
+        setView(view.min * r, view.max * r);
+      } else if (pointers.size === 2) {
+        const xs = [...pointers.values()];
+        const dist = Math.abs(xs[0] - xs[1]);
+        const rect = canvas.getBoundingClientRect();
+        if (pinchDist > 10 && dist > 10) {
+          setMode('manual');
+          zoomAt(((xs[0] + xs[1]) / 2 - rect.left) / w, dist / pinchDist);
+        }
+        pinchDist = dist;
+      }
+    });
+    const end = e => { pointers.delete(e.pointerId); pinchDist = 0; };
+    canvas.addEventListener('pointerup', end);
+    canvas.addEventListener('pointercancel', end);
+    canvas.addEventListener('wheel', e => {
+      e.preventDefault();
+      const rect = canvas.getBoundingClientRect();
+      setMode('manual');
+      zoomAt((e.clientX - rect.left) / rect.width, Math.exp(-e.deltaY * 0.003));
+    }, { passive: false });
+  }
+  attachGestures(specCanvas);
+  attachGestures(fallCanvas);
+  $('zoom-full').addEventListener('click', () => setMode('full'));
+  $('zoom-string').addEventListener('click', () => { followed = null; setMode('string'); if (lastFrame) followString(lastFrame); });
+  $('zoom-in').addEventListener('click', () => { setMode('manual'); zoomAt(focusFrac(), 2); });
+  $('zoom-out').addEventListener('click', () => { setMode('manual'); zoomAt(focusFrac(), 0.5); });
+  // + and - zoom around the sounding note when it is on screen, otherwise around the middle.
+  function focusFrac() {
+    if (lastFrame && lastFrame.hz) {
+      const f = xOf(lastFrame.hz, 1);
+      if (f > 0.05 && f < 0.95) return f;
+    }
+    return 0.5;
+  }
+
+  // ---------- canvas sizing ----------
+  function fit(canvas) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 3);
+    const w = Math.max(1, Math.round(canvas.clientWidth * dpr)), h = Math.max(1, Math.round(canvas.clientHeight * dpr));
+    if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; viewChanged = true; }
+    return dpr;
+  }
+
+  // Spectrum level for one pixel column: the maximum over the bins it covers, interpolated when it covers less than one.
+  function columnDb(spec, f0, f1) {
+    const b0 = f0 / spec.binHz, b1 = f1 / spec.binHz, n = spec.db.length;
+    if (b1 >= n - 1) return -120;
+    if (b1 - b0 < 1) {
+      const c = (b0 + b1) / 2, i = Math.floor(c), fr = c - i;
+      return spec.db[i] + (spec.db[i + 1] - spec.db[i]) * fr;
+    }
+    let m = -200;
+    for (let i = Math.ceil(b0); i <= b1; i++) if (spec.db[i] > m) m = spec.db[i];
+    return m;
+  }
+
+  // Zoomed in, a spectral peak is far wider than the band (a 0.34 s window cannot resolve 1 Hz). The engine also
+  // measures the instantaneous frequency of every bin; moving each bin's power to that frequency collapses a
+  // partial's whole lobe into one sharp line at its true frequency. Returns dB per pixel column.
+  const SHARP_BELOW_CENTS = 900;
+  function sharpColumns(spec, w, out) {
+    out.fill(0);
+    const n = spec.db.length;
+    const i0 = Math.max(1, Math.floor((view.min - 8) / spec.binHz)), i1 = Math.min(n - 1, Math.ceil((view.max + 8) / spec.binHz));
+    for (let i = i0; i <= i1; i++) {
+      const f = spec.instHz[i];
+      if (f <= view.min || f >= view.max) continue;
+      out[Math.floor(xOf(f, w))] += Math.pow(10, spec.db[i] / 10);
+    }
+    for (let x = 0; x < w; x++) out[x] = out[x] > 0 ? 10 * Math.log10(out[x]) - spec.lobeDb : -200;
+    return out;
+  }
+  const isSharp = spec => !!spec.instHz && spanCents() <= SHARP_BELOW_CENTS;
+  let sharpA = new Float32Array(1), sharpB = new Float32Array(1);
+
+  const STRING_COLOR = '#6fb7ff', CURSOR_COLOR = '#ffb020', OK_COLOR = '#3cdc82';
+  const FAMILY_COLORS = ['#ff6b6b', '#ffb020', '#ffe45c', '#5ee6a8', '#5cc8ff', '#c79bff']; // strings 6..1
+
+  function drawSpectrum(frame) {
+    const dpr = fit(specCanvas), w = specCanvas.width, h = specCanvas.height, c = sctx;
+    const spec = frame.spectrum;
+    c.clearRect(0, 0, w, h);
+    const padTop = 30 * dpr, padBottom = 16 * dpr, plotH = h - padTop - padBottom;
+    const yOf = db => padTop + (1 - (db - (topDb - DB_RANGE)) / DB_RANGE) * plotH;
+    c.font = `${11 * dpr}px -apple-system, system-ui, sans-serif`;
+    c.textBaseline = 'alphabetic';
+
+    // grid: cents around the string when zoomed in, hertz otherwise
+    const cSpan = spanCents();
+    const ref = frame.string || nearestString(Math.sqrt(view.min * view.max));
+    c.strokeStyle = '#16202b'; c.fillStyle = '#62738a'; c.lineWidth = dpr; c.textAlign = 'center';
+    if (cSpan <= 900) {
+      let step = 100;
+      for (const s of [1, 2, 5, 10, 20, 50, 100]) { step = s; if ((s / cSpan) * w >= 44 * dpr) break; }
+      const lo = Math.ceil((1200 * Math.log2(view.min / ref.hz)) / step), hi = Math.floor((1200 * Math.log2(view.max / ref.hz)) / step);
+      for (let i = lo; i <= hi; i++) {
+        const x = xOf(ref.hz * Math.pow(2, (i * step) / 1200), w);
+        c.beginPath(); c.moveTo(x, padTop); c.lineTo(x, h - padBottom); c.stroke();
+        const v = i * step;
+        c.fillText((v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v) + ' c', x, h - 4 * dpr);
+      }
+    } else {
+      for (const f of [50, 100, 200, 300, 500, 700, 1000, 1500, 2000, 3000, 4000]) {
+        if (f <= view.min || f >= view.max) continue;
+        const x = xOf(f, w);
+        c.beginPath(); c.moveTo(x, padTop); c.lineTo(x, h - padBottom); c.stroke();
+        c.fillText(f + ' Hz', x, h - 4 * dpr);
+      }
+    }
+
+    // in-tune band of every string target
+    const tol = Math.pow(2, IN_TUNE_CENTS / 1200);
+    for (const s of STRINGS) {
+      const x0 = xOf(s.hz / tol, w), x1 = xOf(s.hz * tol, w);
+      if (x1 < 0 || x0 > w || x1 - x0 < 2) continue;
+      c.fillStyle = 'rgba(60, 220, 130, 0.13)';
+      c.fillRect(x0, padTop, x1 - x0, plotH);
+    }
+
+    // spectrum
+    c.beginPath(); c.moveTo(0, h - padBottom);
+    for (let x = 0; x < w; x++) c.lineTo(x, Math.min(h - padBottom, yOf(columnDb(spec, hzAt(x, w), hzAt(x + 1, w)))));
+    c.lineTo(w, h - padBottom); c.closePath();
+    const grad = c.createLinearGradient(0, padTop, 0, h - padBottom);
+    grad.addColorStop(0, 'rgba(120, 200, 255, 0.95)'); grad.addColorStop(1, 'rgba(40, 90, 160, 0.25)');
+    const sharp = isSharp(spec);
+    c.globalAlpha = sharp ? 0.3 : 1;
+    c.fillStyle = grad; c.fill();
+    c.globalAlpha = 1;
+    if (sharp) {
+      if (sharpA.length !== w) sharpA = new Float32Array(w);
+      sharpColumns(spec, w, sharpA);
+      c.fillStyle = '#eaf6ff';
+      const floorDb = topDb - DB_RANGE, half = 1.5 * dpr;
+      for (let x = 0; x < w; x++) {
+        if (sharpA[x] <= floorDb) continue;
+        const y = yOf(sharpA[x]);
+        c.fillRect(x - half, y, 2 * half, h - padBottom - y);
+      }
+    }
+
+    // target markers: one per string, the nearest one highlighted
+    for (const s of STRINGS) {
+      const x = xOf(s.hz, w);
+      if (x < -20 || x > w + 20) continue;
+      const mine = frame.pitches && frame.pitches.find(q => q.string === s && frame.mode === 'strum');
+      const active = frame.string === s || !!mine;
+      c.strokeStyle = active ? ((mine ? mine.inTune : frame.inTune) ? OK_COLOR : '#ffffff') : STRING_COLOR;
+      c.globalAlpha = active ? 1 : 0.7;
+      c.lineWidth = (active ? 2 : 1) * dpr;
+      c.setLineDash([5 * dpr, 4 * dpr]);
+      c.beginPath(); c.moveTo(x, 15 * dpr); c.lineTo(x, h - padBottom); c.stroke();
+      c.setLineDash([]);
+      c.fillStyle = c.strokeStyle; c.textAlign = 'center';
+      c.font = `${active ? 'bold ' : ''}${12 * dpr}px -apple-system, system-ui, sans-serif`;
+      c.fillText(s.name, x, 12 * dpr);
+      c.font = `${8 * dpr}px -apple-system, system-ui, sans-serif`;
+      c.textAlign = 'left';
+      c.fillText(s.label, x + 6 * dpr, 13 * dpr); // string number, small: "E6" would read as a note name
+      c.globalAlpha = 1;
+    }
+
+    // harmonic cursor families: one for a single string, one per string in a strum, one per note in a chord
+    const families = frame.pitches && frame.pitches.length
+      ? frame.pitches.map((q, i) => ({
+        harmonics: q.harmonics, ok: q.inTune, color: FAMILY_COLORS[(q.string ? q.string.index : i) % 6],
+        label: frame.mode === 'chord' ? q.noteName || q.note : q.string.name,
+      }))
+      : [{ harmonics: frame.harmonics, ok: frame.inTune, color: CURSOR_COLOR, label: null }];
+    c.font = `${10 * dpr}px -apple-system, system-ui, sans-serif`;
+    for (const fam of families) {
+      let lastLabelX = -1e9;
+      fam.harmonics.forEach((f, i) => {
+        const x = xOf(f, w);
+        if (x < 0 || x > w) return;
+        c.strokeStyle = c.fillStyle = fam.label ? fam.color : (fam.ok ? OK_COLOR : fam.color);
+        c.globalAlpha = frame.held ? 0.4 : (i === 0 ? 1 : 0.6);
+        c.lineWidth = (i === 0 ? 2 : 1) * dpr;
+        if (fam.label && i > 0) c.setLineDash([2 * dpr, 3 * dpr]);
+        c.beginPath(); c.moveTo(x, 28 * dpr); c.lineTo(x, h - padBottom); c.stroke();
+        c.setLineDash([]);
+        c.beginPath(); c.moveTo(x - 4 * dpr, 22 * dpr); c.lineTo(x + 4 * dpr, 22 * dpr); c.lineTo(x, 28 * dpr); c.closePath(); c.fill();
+        c.textAlign = 'left';
+        const text = fam.label ? (i === 0 ? fam.label : '') : (i + 1) + '×';
+        if (text && x - lastLabelX > 26 * dpr) {
+          if (fam.label) c.font = `bold ${12 * dpr}px -apple-system, system-ui, sans-serif`;
+          c.fillText(text, x + 5 * dpr, (fam.label ? 40 : 27) * dpr);
+          c.font = `${10 * dpr}px -apple-system, system-ui, sans-serif`;
+          lastLabelX = x;
+        }
+        c.globalAlpha = 1;
+      });
+    }
+  }
+
+  // ---------- envelope spectrum: the beat between two strings shows as a peak at the beat frequency ----------
+  const envCanvas = $('envelope'), ectx = envCanvas.getContext('2d');
+  const ENV_MAX_HZ = 8;
+  function drawEnvelope(frame) {
+    const dpr = fit(envCanvas), w = envCanvas.width, h = envCanvas.height, c = ectx;
+    c.clearRect(0, 0, w, h);
+    const padB = 13 * dpr, plotH = h - padB - 3 * dpr;
+    c.font = `${10 * dpr}px -apple-system, system-ui, sans-serif`;
+    c.textAlign = 'center'; c.fillStyle = '#62738a'; c.strokeStyle = '#16202b'; c.lineWidth = dpr;
+    for (let f = 0; f <= ENV_MAX_HZ; f++) {
+      const x = (f / ENV_MAX_HZ) * w;
+      c.beginPath(); c.moveTo(x, 0); c.lineTo(x, h - padB); c.stroke();
+      if (f > 0 && f < ENV_MAX_HZ) c.fillText(f + ' Hz', x, h - 2 * dpr);
+    }
+    const env = frame.envelope, beatHz = frame.beatHz;
+    c.textAlign = 'right';
+    if (!env) {
+      c.fillStyle = '#62738a';
+      c.fillText('Verhokäyrän spektri: soita kahta kieltä samaan säveleen', w - 6 * dpr, 12 * dpr);
+      return;
+    }
+    const top = -8, range = 46; // dB of the swing of the log envelope
+    c.beginPath(); c.moveTo(0, h - padB);
+    for (let x = 0; x < w; x++) {
+      const i = ((x / w) * ENV_MAX_HZ) / env.binHz, i0 = Math.floor(i);
+      const v = env.db[i0] + ((env.db[i0 + 1] || env.db[i0]) - env.db[i0]) * (i - i0);
+      c.lineTo(x, 3 * dpr + Math.min(1, Math.max(0, (top - v) / range)) * plotH);
+    }
+    c.lineTo(w, h - padB); c.closePath();
+    c.fillStyle = beatHz > 0 ? 'rgba(255, 176, 32, 0.8)' : 'rgba(90, 150, 210, 0.6)';
+    c.fill();
+    c.font = `bold ${12 * dpr}px -apple-system, system-ui, sans-serif`;
+    if (beatHz > 0) {
+      const x = (beatHz / ENV_MAX_HZ) * w;
+      c.strokeStyle = '#ffffff'; c.lineWidth = 2 * dpr;
+      c.beginPath(); c.moveTo(x, 0); c.lineTo(x, h - padB); c.stroke();
+      c.fillStyle = '#ffb020';
+      c.fillText('Huojunta ' + beatHz.toFixed(2) + ' Hz – kielet eri vireessä', w - 6 * dpr, 13 * dpr);
+    } else {
+      c.fillStyle = OK_COLOR;
+      c.fillText('Ei huojuntaa', w - 6 * dpr, 13 * dpr);
+    }
+  }
+
+  // ---------- strum and chord: one chip per string / note ----------
+  let chipKey = '';
+  function drawChips(frame) {
+    const box = $('chips');
+    const items = frame.mode === 'strum'
+      ? STRINGS.map(s => ({ s, q: frame.pitches.find(q => q.string === s), name: s.name, sub: s.label }))
+      : frame.pitches.map(q => ({ q, name: q.noteName || q.note, sub: q.string ? q.string.label : '' }));
+    const key = frame.mode + items.map(it => it.name + it.sub).join();
+    if (key !== chipKey) {
+      chipKey = key;
+      box.innerHTML = items.map(() => '<div class="chip"><b></b><span></span></div>').join('');
+    }
+    items.forEach((it, i) => {
+      const el = box.children[i];
+      el.className = 'chip' + (!it.q ? ' off' : it.q.inTune ? ' ok' : '');
+      el.firstChild.innerHTML = it.name + '<small>' + it.sub + '</small>';
+      const cts = it.q ? it.q.cents : null;
+      el.lastChild.textContent = cts == null ? '–' : (Math.abs(cts) < 0.05 ? '0.0' : (cts > 0 ? '+' : '−') + Math.abs(cts).toFixed(1));
+    });
+  }
+
+  // ---------- waterfall: newest row on top, same frequency axis as the spectrum ----------
+  const LUT = new Uint8ClampedArray(256 * 3);
+  (function buildLut() {
+    const stops = [[0, 5, 8, 12], [0.3, 30, 20, 90], [0.55, 170, 40, 100], [0.8, 250, 150, 40], [1, 255, 255, 210]];
+    for (let i = 0; i < 256; i++) {
+      const t = i / 255;
+      let k = 1;
+      while (k < stops.length - 1 && t > stops[k][0]) k++;
+      const a = stops[k - 1], b = stops[k], u = (t - a[0]) / (b[0] - a[0]);
+      for (let j = 0; j < 3; j++) LUT[i * 3 + j] = a[j + 1] + (b[j + 1] - a[j + 1]) * u;
+    }
+  })();
+  let row = null;
+
+  function drawWaterfall(frame) {
+    const dpr = fit(fallCanvas), w = fallCanvas.width, h = fallCanvas.height, c = wctx;
+    const rowH = Math.max(1, Math.round(1.5 * dpr));
+    if (viewChanged) { c.fillStyle = '#05080c'; c.fillRect(0, 0, w, h); }
+    else c.drawImage(fallCanvas, 0, 0, w, h - rowH, 0, rowH, w, h - rowH);
+    if (!row || row.width !== w || row.height !== rowH) row = c.createImageData(w, rowH);
+    const d = row.data, spec = frame.spectrum;
+    const sharp = isSharp(spec);
+    if (sharp) {
+      if (sharpB.length !== w) sharpB = new Float32Array(w);
+      sharpColumns(spec, w, sharpB);
+    }
+    const reach = Math.round(dpr); // lines are one column wide: widen them so they stay visible
+    for (let x = 0; x < w; x++) {
+      let v;
+      if (sharp) {
+        v = -200;
+        for (let k = Math.max(0, x - reach); k <= Math.min(w - 1, x + reach); k++) if (sharpB[k] > v) v = sharpB[k];
+      } else v = columnDb(spec, hzAt(x, w), hzAt(x + 1, w));
+      const t = (v - (topDb - DB_RANGE)) / DB_RANGE;
+      const i = Math.max(0, Math.min(255, Math.round(t * 255))) * 3;
+      for (let y = 0; y < rowH; y++) {
+        const p = (y * w + x) * 4;
+        d[p] = LUT[i]; d[p + 1] = LUT[i + 1]; d[p + 2] = LUT[i + 2]; d[p + 3] = 255;
+      }
+    }
+    c.putImageData(row, 0, 0);
+    // the sounding fundamental and the string targets as ticks on the newest row
+    for (const s of STRINGS) {
+      const x = xOf(s.hz, w);
+      if (x >= 0 && x <= w && Math.round(frame.t * 33) % 4 === 0) { c.fillStyle = STRING_COLOR; c.fillRect(x - dpr / 2, 0, dpr, rowH); } // dotted
+    }
+  }
+
+  // ---------- readout ----------
+  const METER_CENTS = 50;
+  $('zone').style.left = (50 - (IN_TUNE_CENTS / METER_CENTS) * 50) + '%';
+  $('zone').style.width = ((IN_TUNE_CENTS / METER_CENTS) * 100) + '%';
+  function setText(id, text) { const el = $(id); if (el.textContent !== text) el.textContent = text; }
+
+  function drawReadout(frame) {
+    document.body.classList.toggle('note', !!frame.string);
+    document.body.classList.toggle('intune', !!frame.inTune);
+    document.body.classList.toggle('held', !!frame.held);
+    setText('level', Math.round(frame.level * 100) + ' % taso');
+    const poly = frame.mode === 'strum' || frame.mode === 'chord';
+    document.body.classList.toggle('poly', poly);
+    // jury fields: plain numbers
+    if (frame.mode !== 'silent') {
+      setText('beat', frame.beatHz != null ? frame.beatHz.toFixed(2) : '');
+      setText('pitches', frame.pitches.map(q => q.hz.toFixed(1)).join(' '));
+      setText('chord', frame.chord ? frame.chord.name : '');
+    }
+    if (poly) {
+      const n = frame.pitches.length, ok = frame.pitches.filter(q => q.inTune).length;
+      const worst = frame.pitches.reduce((a, b) => (Math.abs(b.cents) > Math.abs(a.cents) ? b : a));
+      if (frame.mode === 'strum') {
+        $('string').textContent = ok + '/' + n;
+        setText('cents', 'Rämpytys');
+        setText('hint', frame.inTune ? 'KAIKKI VIREESSÄ ✓' : `${worst.string.name}${worst.string.label}: ${worst.cents < 0 ? 'liian matala – kiristä ↑' : 'liian korkea – löysää ↓'}`);
+      } else {
+        $('string').textContent = frame.chord.name;
+        setText('cents', 'Sointu: ' + frame.chord.tones.join(' – '));
+        setText('hint', frame.inTune ? 'Sävelet vireessä ✓' : `${worst.noteName}${worst.string ? ' (kieli ' + worst.string.label + ')' : ''}: ${worst.cents < 0 ? 'matala' : 'korkea'} ${Math.abs(worst.cents).toFixed(0)} c`);
+      }
+      setText('hz', frame.pitches[0].hz.toFixed(2));
+      drawChips(frame);
+      return;
+    }
+    if (!frame.string) {
+      $('string').textContent = '–';
+      setText('cents', ' ');
+      setText('hint', 'Soita kieli, rämpytys tai sointu.');
+      return;
+    }
+    const s = frame.string, cts = frame.cents;
+    $('string').innerHTML = s.name + '<small>' + s.label + '</small>';
+    setText('hz', frame.hz.toFixed(2));
+    const shown = Math.abs(cts) < 0.05 ? '0.0' : (cts > 0 ? '+' : '−') + Math.abs(cts).toFixed(1);
+    setText('cents', shown + ' senttiä');
+    setText('hint', frame.beatHz > 0 ? `Huojuu ${frame.beatHz.toFixed(2)} Hz – kaksi kieltä eri vireessä` : frame.inTune ? 'VIREESSÄ ✓' : cts < 0 ? 'Liian matala – kiristä ↑' : 'Liian korkea – löysää ↓');
+    const pos = 50 + (Math.max(-METER_CENTS, Math.min(METER_CENTS, cts)) / METER_CENTS) * 50;
+    $('needle').style.left = pos + '%';
+  }
+
+  function render(frame) {
+    lastFrame = frame;
+    followString(frame);
+    // vertical scale follows the loudest thing on screen, quickly up and slowly down
+    let peak = -200;
+    const spec = frame.spectrum, i0 = Math.floor(view.min / spec.binHz), i1 = Math.min(spec.db.length - 1, Math.ceil(view.max / spec.binHz));
+    for (let i = i0; i <= i1; i++) if (spec.db[i] > peak) peak = spec.db[i];
+    const want = Math.max(peak + 6, -55);
+    topDb = want > topDb ? want : topDb + (want - topDb) * 0.03;
+    drawReadout(frame);
+    drawSpectrum(frame);
+    drawWaterfall(frame);
+    drawEnvelope(frame);
+    viewChanged = false;
+  }
+
+  // Before the microphone is on: draw the empty axis with the targets so the page explains itself.
+  function idleFrame() {
+    return { t: 0, mode: 'silent', pitches: [], chord: null, beatHz: null, envelope: null, string: null, cents: null, inTune: false, held: false, hz: null, level: 0, harmonics: [],
+      spectrum: { binHz: 1, db: new Float32Array(6000).fill(-120) } };
+  }
+  function redrawIdle() { if (!TunerEngine.running) { viewChanged = true; drawSpectrum(lastFrame || idleFrame()); drawEnvelope(lastFrame || idleFrame()); } }
+  window.addEventListener('resize', redrawIdle);
+  requestAnimationFrame(redrawIdle);
+  // gestures before start should still move the axis
+  specCanvas.addEventListener('pointermove', () => { if (!TunerEngine.running) drawSpectrum(lastFrame || idleFrame()); });
+  for (const id of ['zoom-full', 'zoom-in', 'zoom-out']) $(id).addEventListener('click', redrawIdle);
+
+  $('start').addEventListener('click', async () => {
+    const status = $('status');
+    try {
+      status.textContent = 'Avataan mikrofonia…';
+      TunerEngine.onFrame(render);
+      await TunerEngine.start();
+      document.body.classList.add('running');
+      status.textContent = `Mikrofoni päällä (${TunerEngine.sampleRate} Hz). Spektriä voi vetää ja nipistää.`;
+    } catch (err) {
+      status.textContent = `Mikrofonia ei saatu: ${err.message}`;
+    }
+  });
+  // Development: ?demo=...&autostart starts without a tap (browsers allow that only with autoplay enabled).
+  if (/[?&]autostart\b/.test(location.search)) $('start').click();
+})();

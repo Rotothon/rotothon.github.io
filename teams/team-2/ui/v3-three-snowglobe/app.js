@@ -1,1 +1,647 @@
-import*as a from"../vendor/three.module.min.js";const v=window.RotoUI,$=v.GUITAR,O=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches,d=e=>document.getElementById(e);function rt(e,o){const t=Math.sin(e*127.1+o*311.7)*43758.5453;return t-Math.floor(t)}const R=(e,o,t)=>Math.max(o,Math.min(t,e)),k=(e,o,t)=>e+(o-e)*t,U=d("scene"),Y=new a.WebGLRenderer({canvas:U,antialias:!0,alpha:!0,powerPreference:"high-performance"});Y.setPixelRatio(Math.min(2,window.devicePixelRatio||1)),Y.setClearColor(0,0),Y.outputColorSpace=a.SRGBColorSpace;const E=new a.Scene;E.fog=new a.Fog(660784,9,22);const I=new a.PerspectiveCamera(46,1,.1,100);E.add(new a.HemisphereLight(12112127,1054768,1));const At=new a.DirectionalLight(16777215,1.4);At.position.set(-3,6,5),E.add(At);function Ht(e="rgba(255,255,255,1)",o="rgba(255,255,255,0.35)"){const t=document.createElement("canvas");t.width=t.height=64;const n=t.getContext("2d"),i=n.createRadialGradient(32,32,0,32,32,32);i.addColorStop(0,e),i.addColorStop(.25,o),i.addColorStop(1,"rgba(255,255,255,0)"),n.fillStyle=i,n.fillRect(0,0,64,64);const c=new a.CanvasTexture(t);return c.colorSpace=a.SRGBColorSpace,c}const Vt=Ht(),Jt=Ht("rgba(255,255,255,1)","rgba(255,255,255,0.8)");function ut(e,o){const t=new a.Sprite(new a.SpriteMaterial({map:Vt,color:e,transparent:!0,depthWrite:!1,blending:a.AdditiveBlending,opacity:0}));return t.scale.setScalar(o),t}const H=2.9,j=1.2,q=Math.sqrt(H*H-j*j),Qt=Math.acos(-j/H),Pt=new a.SphereGeometry(H,40,24,0,Math.PI*2,0,Qt),Rt=new a.Mesh(Pt,new a.MeshPhongMaterial({color:7314400,transparent:!0,opacity:.07,side:a.BackSide,depthWrite:!1,shininess:60})),B=new a.Mesh(Pt,new a.MeshPhongMaterial({color:11061503,specular:16777215,shininess:140,transparent:!0,opacity:.1,depthWrite:!1}));Rt.position.y=B.position.y=j,B.renderOrder=10,E.add(Rt,B);const lt=ut(16777215,1);lt.scale.set(.5,1.6,1),lt.position.set(-1.7,2.8,1.9),lt.material.opacity=.18,E.add(lt);const zt=new a.Mesh(new a.CylinderGeometry(q+.05,q+.35,.8,40,1),new a.MeshStandardMaterial({color:5903392,roughness:.55,metalness:.25}));zt.position.y=-.4;const gt=new a.Mesh(new a.TorusGeometry(q+.06,.05,6,48),new a.MeshStandardMaterial({color:14267482,metalness:.9,roughness:.3,emissive:3811848}));gt.rotation.x=Math.PI/2;const bt=gt.clone();bt.scale.setScalar((q+.36)/(q+.06)),bt.position.y=-.78,E.add(zt,gt,bt);const wt=new a.Mesh(new a.CircleGeometry(q,48),new a.MeshBasicMaterial({color:792632}));wt.rotation.x=-Math.PI/2,wt.position.y=-.005,E.add(wt);const T=60,z=1e3,y=112,A=60,Mt=3.7,ct=3.5,Lt=1.25,Wt=ct/(A-1),yt=1/30,Gt=e=>(Math.log(e/T)/Math.log(z/T)-.5)*Mt,xt=new Float32Array(y+1);for(let e=0;e<=y;e++)xt[e]=T*Math.pow(z/T,(e-.5)/(y-1));const Z=new Float32Array(y*A);let X=0;const K=new Float32Array(y*A*3),V=new Float32Array(y*A*3);for(let e=0;e<A;e++)for(let o=0;o<y;o++){const t=(e*y+o)*3;K[t]=(o/(y-1)-.5)*Mt,K[t+1]=0,K[t+2]=ct/2-e*Wt}const It=[];for(let e=0;e<A-1;e++)for(let o=0;o<y-1;o++){const t=e*y+o,n=t+1,i=t+y,c=i+1;It.push(t,i,n,n,i,c)}const _=new a.BufferGeometry;_.setAttribute("position",new a.BufferAttribute(K,3)),_.setAttribute("color",new a.BufferAttribute(V,3)),_.setIndex(It);const Bt=new a.Mesh(_,new a.MeshBasicMaterial({vertexColors:!0,side:a.DoubleSide}));E.add(Bt);const _t=new a.Mesh(_,new a.MeshBasicMaterial({color:10274047,wireframe:!0,transparent:!0,opacity:.06,depthWrite:!1}));E.add(_t);const G=[[.02,.05,.16],[.08,.2,.5],[.35,.6,.95],[.85,.93,1],[1,1,1]];function te(e,o,t){const n=R(e,0,1)*(G.length-1),i=Math.min(G.length-2,Math.floor(n)),c=n-i;o[t]=k(G[i][0],G[i+1][0],c),o[t+1]=k(G[i][1],G[i+1][1],c),o[t+2]=k(G[i][2],G[i+1][2],c)}function ee(e){X=(X+1)%A;const o=(X-1+A)%A*y,t=X*y;for(let n=0;n<y;n++){let i=0;if(e){const c=Math.max(0,Math.floor(xt[n]/e.binHz)),h=Math.min(e.db.length-1,Math.ceil(xt[n+1]/e.binHz));let p=-200;for(let g=c;g<=h;g++)e.db[g]>p&&(p=e.db[g]);i=v.norm(e,p),i=i*i*(3-2*i)}Z[t+n]=k(Z[o+n],i,.75)}}function ne(){for(let e=0;e<A;e++){const o=(X-e+A)%A*y,t=1-e/A*.35;for(let n=0;n<y;n++){const i=Z[o+n],c=(e*y+n)*3;K[c+1]=i*Lt*t;const h=n>0?Z[o+n-1]:i,p=R(.85+(i-h)*3.5,.55,1.25);te(i*1.05,V,c),V[c]*=p,V[c+1]*=p,V[c+2]*=p}}_.attributes.position.needsUpdate=!0,_.attributes.color.needsUpdate=!0}const oe=e=>{const o=R(Math.round(Math.log(e/T)/Math.log(z/T)*(y-1)),0,y-1);return Z[X*y+o]*Lt},se=2.5,Nt=new a.CylinderGeometry(.014,.022,1,6,1,!0);Nt.translate(0,.5,0);const J=[];for(let e=0;e<24;e++){const o=new a.Mesh(Nt,new a.MeshBasicMaterial({color:16777215,transparent:!0,opacity:0,depthWrite:!1,blending:a.AdditiveBlending})),t=new a.Mesh(new a.CylinderGeometry(.06,.09,1,8,1,!0).translate(0,.5,0),new a.MeshBasicMaterial({color:16777215,transparent:!0,opacity:0,depthWrite:!1,blending:a.AdditiveBlending})),n=ut(16777215,.45);E.add(o,t,n),J.push({m:o,halo:t,foot:n,x:0,o:0,col:new a.Color(16777215),h:1})}function ie(e,o){const t=document.createElement("canvas");t.width=96,t.height=64;const n=t.getContext("2d");n.textAlign="center",n.textBaseline="middle",n.font="800 36px -apple-system, system-ui, sans-serif",n.fillStyle="#fff",n.fillText(e,48,26),n.font="600 18px -apple-system, system-ui, sans-serif",n.fillStyle="rgba(200,215,255,0.8)",n.fillText(o,48,52);const i=new a.CanvasTexture(t);return i.colorSpace=a.SRGBColorSpace,i}const St=ct/2+.12,ae=$.map((e,o)=>{const t=Gt(e.hz),n=new a.Mesh(new a.CylinderGeometry(.05,.06,.12,6),new a.MeshStandardMaterial({color:2241365,emissive:16762976,emissiveIntensity:.2,roughness:.4}));n.position.set(t,.07,St);const i=ut(16765803,.5);i.position.set(t,.09,St+.02);const c=new a.Sprite(new a.SpriteMaterial({map:ie(e.name,e.label),transparent:!0,depthWrite:!1,opacity:.6}));return c.scale.set(.3,.2,1),c.position.set(t,-.2,St+.25),E.add(n,i,c),{s:e,body:n,glow:i,label:c,on:0,col:new a.Color(16765803)}}),Dt=O?220:520,ft=new Float32Array(Dt*3),Ct=new a.BufferGeometry;Ct.setAttribute("position",new a.BufferAttribute(ft,3));const Ft=new a.PointsMaterial({size:.055,map:Jt,color:16777215,transparent:!0,opacity:.9,depthWrite:!1});E.add(new a.Points(Ct,Ft));let Tt=0;function re(e,o,t){Tt+=o*t;const n=j+H-.15;for(let i=0;i<Dt;i++){const c=(O?.06:.14)+rt(i,2)*.22,h=o>.3?Math.sin(Tt*.7+i)*.4:0,p=((rt(i,1)*n-e*c)%n+n)%n+h*.3,g=p-j,w=Math.sqrt(Math.max(0,H*H-g*g))-.12,C=Math.sqrt(rt(i,3))*w,W=rt(i,4)*Math.PI*2+Tt*(.6+.8*(1-C/H))+Math.sin(e*.5+i)*.05;ft[i*3]=Math.cos(W)*C,ft[i*3+1]=Math.max(.02,p),ft[i*3+2]=Math.sin(W)*C}Ct.attributes.position.needsUpdate=!0}let vt=0,kt=0,ht=12;function Ot(){vt=window.innerWidth,kt=window.innerHeight,Y.setSize(vt,kt,!1),I.aspect=vt/kt,I.updateProjectionMatrix();const e=Math.tan(a.MathUtils.degToRad(I.fov/2));ht=Math.max((H+.35)/(e*I.aspect),(H+.3)/e*1.25),ce()}window.addEventListener("resize",Ot);let dt=0,Q=.42,pt=0,Et=.42,N=null;U.addEventListener("pointerdown",e=>{N={x:e.clientX,y:e.clientY},U.setPointerCapture(e.pointerId)}),U.addEventListener("pointermove",e=>{N&&(pt=R(pt-(e.clientX-N.x)*.005,-.8,.8),Et=R(Et+(e.clientY-N.y)*.004,.12,1),N={x:e.clientX,y:e.clientY})});const Ut=()=>{N=null};U.addEventListener("pointerup",Ut),U.addEventListener("pointercancel",Ut);const tt=d("spectrum"),le=tt.getContext("2d");let et=0,mt=0,nt=1;function ce(){nt=Math.min(2,window.devicePixelRatio||1),et=tt.clientWidth,mt=tt.clientHeight,tt.width=Math.round(et*nt),tt.height=Math.round(mt*nt)}const jt=["#ff7b7b","#ffb36b","#ffe27a","#8ef0a6","#7ec8ff","#c9a2ff"],qt=e=>Math.abs(e)<=v.IN_TUNE_CENTS?"#ffd36b":e<0?"#5fb4ff":"#ff5a5f";function fe(e,o,t){const n=Math.max(0,Math.floor(o/e.binHz)),i=Math.min(e.db.length-1,Math.ceil(t/e.binHz));let c=-200;for(let h=n;h<=i;h++)e.db[h]>c&&(c=e.db[h]);return c}function he(e,o){const t=le;t.setTransform(nt,0,0,nt,0,0),t.clearRect(0,0,et,mt);const n=e.spectrum,i=Math.round(et*.66),c=8,h=i+c,p=et-h,g=14,w=mt-4,C=w-g,W=f=>Math.log(f/T)/Math.log(z/T)*i;if(t.font="600 10px -apple-system, system-ui, sans-serif",t.textAlign="center",$.forEach((f,m)=>{const b=W(f.hz),u=o.activeStrings[m];t.strokeStyle=u?"rgba(255,211,107,0.7)":"rgba(255,255,255,0.14)",t.lineWidth=1,t.setLineDash([2,3]),t.beginPath(),t.moveTo(b,g),t.lineTo(b,w),t.stroke(),t.setLineDash([]),t.fillStyle=u?"#ffd36b":"rgba(220,230,255,0.55)",t.fillText(f.name+f.label,b,10)}),n){const f=t.createLinearGradient(0,g,0,w);f.addColorStop(0,"rgba(255,240,200,0.55)"),f.addColorStop(1,"rgba(110,170,255,0.05)"),t.beginPath(),t.moveTo(0,w);for(let m=0;m<=i;m+=1.5){const b=T*Math.pow(z/T,m/i),u=T*Math.pow(z/T,(m+1.5)/i),s=w-v.norm(n,fe(n,b,u))*C;t.lineTo(m,s)}t.lineTo(i,w),t.closePath(),t.fillStyle=f,t.fill(),t.strokeStyle="rgba(235,242,255,0.85)",t.lineWidth=1.2,t.stroke()}const D=[];if(e.mode==="single"||e.mode==="beat"?(e.harmonics&&e.harmonics.length&&D.push({hs:e.harmonics,col:o.tuned?"#ffd36b":"#ffffff"}),e.mode==="beat"&&e.pair&&e.pair[1]&&D.push({hs:[1,2,3,4,5,6].map(f=>e.pair[1].hz*f),col:"#ff9ecb"})):e.pitches&&e.pitches.forEach(f=>D.push({hs:[1,2,3,4,5,6].map(m=>f.hz*m),col:jt[f.string?f.string.index:0]})),D.forEach(f=>{f.hs.forEach((m,b)=>{if(m<T||m>z)return;const u=W(m);t.globalAlpha=b===0?.95:.55-b*.05,t.strokeStyle=f.col,t.lineWidth=b===0?1.6:1,t.beginPath(),t.moveTo(u,g+2),t.lineTo(u,w),t.stroke(),t.fillStyle=f.col,t.font="600 8px -apple-system, system-ui, sans-serif",t.fillText(b+1+"\xD7",u,w-2-C+10)})}),t.globalAlpha=1,t.fillStyle="rgba(255,255,255,0.04)",t.fillRect(h,g-10,p,w-g+10),t.font="600 9px -apple-system, system-ui, sans-serif",t.textAlign="left",t.fillStyle="rgba(220,230,255,0.55)",e.mode==="beat"&&e.envelope){t.fillText("Verhok\xE4yr\xE4 0\u20135 Hz",h+4,g-1);const f=e.envelope,m=Math.min(f.db.length,Math.floor(5/f.binHz));let b=1/0,u=-1/0;for(let s=0;s<m;s++)b=Math.min(b,f.db[s]),u=Math.max(u,f.db[s]);u-b<10&&(u=b+10),t.beginPath();for(let s=0;s<m;s++){const l=h+s/(m-1)*p,x=w-(f.db[s]-b)/(u-b)*(C-6);s===0?t.moveTo(l,x):t.lineTo(l,x)}if(t.strokeStyle="#ff9ecb",t.lineWidth=1.4,t.stroke(),e.beatHz){const s=h+Math.min(1,e.beatHz/5)*p;t.strokeStyle="#ffd36b",t.beginPath(),t.moveTo(s,g),t.lineTo(s,w),t.stroke()}}else if((e.mode==="strum"||e.mode==="chord")&&e.pitches&&e.pitches.length){t.fillText("Sentit / kieli",h+4,g-1);const f=g+C/2;t.strokeStyle="rgba(255,211,107,0.5)",t.beginPath(),t.moveTo(h,f),t.lineTo(h+p,f),t.stroke(),e.pitches.forEach((m,b)=>{const u=h+(b+.5)/e.pitches.length*p,s=f-R(m.cents,-50,50)/50*(C/2-6);t.fillStyle=qt(m.cents),t.beginPath(),t.arc(u,s,4,0,Math.PI*2),t.fill()})}else if(o.string&&n){const f=o.string;t.fillText("Zoom \xB150 c \xB7 "+f.name+" "+f.label,h+4,g-1);const m=h+p/2,b=5/50*p/2;t.fillStyle="rgba(255,211,107,0.14)",t.fillRect(m-b,g,b*2,C),t.strokeStyle="rgba(255,211,107,0.8)",t.lineWidth=1,t.beginPath(),t.moveTo(m,g),t.lineTo(m,w),t.stroke(),t.beginPath();for(let u=0;u<=p;u+=1){const s=(u/p-.5)*100,l=f.hz*Math.pow(2,s/1200),x=w-v.norm(n,v.dbAt(n,l))*C;u===0?t.moveTo(h+u,x):t.lineTo(h+u,x)}if(t.strokeStyle="rgba(235,242,255,0.9)",t.lineWidth=1.3,t.stroke(),o.cents!=null){const u=m+R(o.cents,-50,50)/50*p/2;t.strokeStyle=qt(o.cents),t.lineWidth=2,t.beginPath(),t.moveTo(u,g),t.lineTo(u,w),t.stroke()}}else t.fillText("Kuuntelen\u2026",h+4,g-1)}const ot=d("hero"),de=d("strum-row"),pe=$.map(e=>{const o=document.createElement("div");return o.className="sr off",o.innerHTML=`<b>${e.name}</b><i>${e.label}</i><span>\u2013</span>`,de.appendChild(o),{d:o,v:o.querySelector("span"),cls:"sr off",txt:"\u2013"}}),me=$.map(e=>{const o=document.createElement("div");return o.innerHTML=`${e.name}<i>${e.label}</i>`,d("chord-strings").appendChild(o),o}),ue={single:"Yksi kieli",beat:"Huojunta",strum:"R\xE4mpytys",chord:"Sointu",silent:"Kuuntelen\u2026"},Xt=e=>(e>0?"+":e<0?"\u2212":"\xB1")+Math.abs(Math.round(e));function S(e,o){e.textContent!==o&&(e.textContent=o)}function L(e,o,t){e.classList.contains(o)!==t&&e.classList.toggle(o,t)}const st=d("meter-tick"),r={frame:null,cents:null,string:null,tuned:!1,tunedHold:0,gold:0,stringCents:new Array(6).fill(null),rowAcc:0,swirl:.08};v.subscribe(e=>{r.frame=e});const ge=new a.Color(6272255),it=new a.Color(16765803),be=new a.Color(16734815),$t=new a.Color(15397631),at=new a.Color;function we(e,o){return o.copy(it).lerp(e<0?ge:be,R(Math.abs(e)/25,0,1))}let Yt=performance.now();const Me=performance.now();function Zt(e){requestAnimationFrame(Zt);const o=Math.min(.1,(e-Yt)/1e3);Yt=e;const t=(e-Me)/1e3,n=r.frame,i=1-Math.exp(-o/.12);let c="silent";const h=new Array(6).fill(!1),p=new Array(6).fill(null);if(n){if(c=n.mode,v.fillJuryFields(n),(c==="single"||c==="beat")&&n.string&&n.cents!=null)(!r.string||r.string.index!==n.string.index)&&(r.string=n.string,r.cents=n.cents),r.cents=k(r.cents??n.cents,n.cents,i),h[n.string.index]=!0,p[n.string.index]=r.cents;else if((c==="strum"||c==="chord")&&n.pitches)for(const s of n.pitches){if(!s.string)continue;const l=s.string.index;h[l]=!0,(p[l]==null||Math.abs(s.cents)<Math.abs(p[l]))&&(p[l]=s.cents)}c==="silent"&&(r.string=null)}for(let s=0;s<6;s++)r.stringCents[s]=p[s]==null?null:r.stringCents[s]==null?p[s]:k(r.stringCents[s],p[s],i);let g=!1;c==="single"&&r.cents!=null?g=Math.abs(r.cents)<=v.IN_TUNE_CENTS&&!!n.inTune:c==="beat"?g=!!(n&&n.inTune):c==="strum"&&(g=h.filter(Boolean).length>=4&&r.stringCents.every((s,l)=>!h[l]||Math.abs(s)<=v.IN_TUNE_CENTS)),c!==r.lastMode&&(r.tunedHold=0,r.lastMode=c),r.tunedHold=g?Math.min(1,r.tunedHold+o*4):Math.max(0,r.tunedHold-o*2.5),r.tuned=r.tunedHold>.5,S(d("mode-line"),ue[c]||"");const w=c==="strum"||c==="chord";L(ot,"multi",w);const C=!w&&c!=="silent"&&r.string&&r.cents!=null;if(C?(S(d("hero-name"),r.string.name),S(d("hero-num"),"kieli "+r.string.label),S(d("cents-big"),Xt(r.cents)),S(d("cents-sub"),r.tuned?"Vireess\xE4 \u2713":r.cents<0?"matala \u2013 kirist\xE4":"korkea \u2013 l\xF6ys\xE4\xE4"),st.style.left=50+R(r.cents,-50,50)+"%",st.style.opacity="1",st.style.background=r.tuned?"#ffd36b":r.cents<0?"#5fb4ff":"#ff5a5f"):w?(S(d("hero-name"),c==="chord"&&n.chord?n.chord.name:"\u266A"),S(d("hero-num"),c==="chord"?"sointu":"kaikki kielet"),S(d("cents-big"),""),S(d("cents-sub"),""),st.style.opacity="0"):(S(d("hero-name"),"\u2013"),S(d("hero-num"),"kieli \u2013"),S(d("cents-big"),"\u2013"),S(d("cents-sub"),"Soita kielt\xE4"),st.style.opacity="0"),L(ot,"held",!!(n&&n.held)),L(ot,"tuned",!!C&&r.tuned),L(ot,"flat",!!C&&!r.tuned&&r.cents<0),L(ot,"sharp",!!C&&!r.tuned&&r.cents>0),L(d("panel-beat"),"on",c==="beat"),c==="beat"&&n){S(d("beat-big"),n.beatHz!=null?n.beatHz.toFixed(1):"\u2013");const s=n.pair?n.pair.map(l=>l.label+" "+l.hz.toFixed(1)+" Hz").join("  \xB7  "):"";S(d("beat-sub"),r.tuned?"Ei huojuntaa \u2013 vireess\xE4 \u2713":"Huojunta \xB7 "+s)}L(d("panel-strum"),"on",c==="strum"),c==="strum"&&$.forEach((s,l)=>{const x=r.stringCents[l],M=pe[l],P=x==null?"sr off":Math.abs(x)<=v.IN_TUNE_CENTS?"sr ok":x<0?"sr fl":"sr sh",F=x==null?"\u2013":Xt(x);M.cls!==P&&(M.d.className=P,M.cls=P),M.txt!==F&&(M.v.textContent=F,M.txt=F)});const W=c==="chord"&&n&&n.chord;for(L(d("panel-chord"),"on",!!W),W&&(S(d("chord-name"),n.chord.name),me.forEach((s,l)=>L(s,"in",h[l]))),n&&he(n,{activeStrings:h,string:r.string,cents:r.cents,tuned:r.tuned}),r.rowAcc+=o;r.rowAcc>=yt;)r.rowAcc-=yt,ee(n&&c!=="silent"||n?n.spectrum:null);ne();const D=r.rowAcc/yt*Wt;Bt.position.z=_t.position.z=-D,r.gold=k(r.gold,r.tuned?1:0,1-Math.exp(-o/.25));const f=[];(c==="single"||c==="beat")&&n&&n.harmonics?(f.push({hs:n.harmonics.slice(0,6),col:at.copy($t).lerp(it,r.gold).getHex()}),c==="beat"&&n.pair&&n.pair[1]&&f.push({hs:[1,2,3].map(s=>n.pair[1].hz*s),col:16752331})):w&&n&&n.pitches&&n.pitches.forEach(s=>f.push({hs:[1,2,3].map(l=>s.hz*l),col:new a.Color(jt[s.string?s.string.index:0]).getHex()}));let m=0;for(const s of f)s.hs.forEach((l,x)=>{if(m>=J.length||l<T||l>z)return;const M=J[m++],P=Gt(l);M.x=M.o<.05?P:k(M.x,P,i*2),M.o=k(M.o,1/(1+x*.35),i),M.col.set(s.col),M.h=se*(x===0?1:.8)});for(let s=0;s<J.length;s++){const l=J[s];s>=m&&(l.o=k(l.o,0,i));const x=l.o>.01;if(l.m.visible=l.halo.visible=l.foot.visible=x,!x)continue;const M=oe(T*Math.pow(z/T,l.x/Mt+.5)),P=O?1:.9+.1*Math.sin(t*9+s*1.7),F=ct/2-.25;l.m.position.set(l.x,M,F),l.halo.position.copy(l.m.position),l.m.scale.y=l.halo.scale.y=l.h,l.m.material.color.copy(l.col),l.halo.material.color.copy(l.col),l.m.material.opacity=l.o*.9*P,l.halo.material.opacity=l.o*(.12+.18*r.gold)*P,l.foot.position.set(l.x,M+.02,F),l.foot.material.color.copy(l.col),l.foot.material.opacity=l.o*.8,l.foot.scale.setScalar(.35+r.gold*.3)}ae.forEach((s,l)=>{const x=r.stringCents[l],M=h[l]&&x!=null;s.on=k(s.on,M?1:0,i),M?we(x,at):at.set(16765803),c==="chord"&&M&&at.copy(it),s.col.lerp(at,i),s.body.material.emissive.copy(s.col),s.body.material.emissiveIntensity=.25+s.on*1.4,s.glow.material.color.copy(s.col),s.glow.material.opacity=.25+s.on*.75+(O?0:Math.sin(t*2.3+l)*.05),s.glow.scale.setScalar(.4+s.on*.45),s.label.material.opacity=.45+s.on*.55}),r.swirl=k(r.swirl,r.tuned&&!O?1.6:.06,1-Math.exp(-o/.6)),re(t,r.swirl,o),Ft.color.copy($t).lerp(it,r.gold*.35),B.material.opacity=.1+r.gold*.06,B.material.emissive=B.material.emissive||new a.Color,B.material.emissive.copy(it).multiplyScalar(r.gold*.08);const b=O?0:Math.sin(t*.12)*.12;dt=k(dt,pt+b,1-Math.exp(-o/.25)),Q=k(Q,Et,1-Math.exp(-o/.25)),N||(pt*=1-o*.15);const u=.9;I.position.set(Math.sin(dt)*Math.cos(Q)*ht,u+Math.sin(Q)*ht,Math.cos(dt)*Math.cos(Q)*ht),I.lookAt(0,u-.35,0),Y.render(E,I)}async function Kt(e){d("start").classList.add("gone");try{const o=e?await v.startDemo():await v.start();S(d("src-pill"),o==="mic"?"Mikrofoni":"Demo")}catch{await v.startDemo(),S(d("src-pill"),"Demo (ei mikrofonia)")}}d("start-btn").addEventListener("click",()=>Kt(!1)),d("demo-btn").addEventListener("click",()=>Kt(!0)),Ot(),requestAnimationFrame(Zt);
+// v3-three-snowglobe: the spectrum as a 3D snowy mountain waterfall inside a glass snow globe.
+// x = frequency (log 60-1000 Hz), z = time (newest row at the front, rows scroll away), y = dB.
+// Harmonic cursors are light pillars on the terrain; the six target strings are lanterns at the front edge.
+import * as THREE from '../vendor/three.module.min.js';
+
+const R = window.RotoUI;
+const G = R.GUITAR;
+const REDUCED = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $ = id => document.getElementById(id);
+
+// Deterministic pseudo-random hash in [0,1) (no non-deterministic randomness).
+function hash(i, k) {
+  const x = Math.sin(i * 127.1 + k * 311.7) * 43758.5453;
+  return x - Math.floor(x);
+}
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+
+// ---------------------------------------------------------------- renderer / scene
+const canvas = $('scene');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+renderer.setClearColor(0x000000, 0);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.Fog(0x0a1530, 9, 22);
+const camera = new THREE.PerspectiveCamera(46, 1, 0.1, 100);
+scene.add(new THREE.HemisphereLight(0xb8d0ff, 0x101830, 1.0));
+const keyLight = new THREE.DirectionalLight(0xffffff, 1.4);
+keyLight.position.set(-3, 6, 5);
+scene.add(keyLight);
+
+function glowTexture(inner = 'rgba(255,255,255,1)', mid = 'rgba(255,255,255,0.35)') {
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const g = c.getContext('2d');
+  const grd = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  grd.addColorStop(0, inner);
+  grd.addColorStop(0.25, mid);
+  grd.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = grd;
+  g.fillRect(0, 0, 64, 64);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+const GLOW = glowTexture();
+const SNOWTEX = glowTexture('rgba(255,255,255,1)', 'rgba(255,255,255,0.8)');
+function glowSprite(color, scale) {
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: GLOW, color, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0 }));
+  s.scale.setScalar(scale);
+  return s;
+}
+
+// ---------------------------------------------------------------- snow globe (glass + stand)
+const GLOBE_R = 2.9, GLOBE_Y = 1.2;
+const FLOOR_R = Math.sqrt(GLOBE_R * GLOBE_R - GLOBE_Y * GLOBE_Y);
+const thetaCut = Math.acos(-GLOBE_Y / GLOBE_R);
+const glassGeo = new THREE.SphereGeometry(GLOBE_R, 40, 24, 0, Math.PI * 2, 0, thetaCut);
+const glassBack = new THREE.Mesh(glassGeo, new THREE.MeshPhongMaterial({
+  color: 0x6f9be0, transparent: true, opacity: 0.07, side: THREE.BackSide, depthWrite: false, shininess: 60,
+}));
+const glassFront = new THREE.Mesh(glassGeo, new THREE.MeshPhongMaterial({
+  color: 0xa8c8ff, specular: 0xffffff, shininess: 140, transparent: true, opacity: 0.1, depthWrite: false,
+}));
+glassBack.position.y = glassFront.position.y = GLOBE_Y;
+glassFront.renderOrder = 10;
+scene.add(glassBack, glassFront);
+// Highlight streak on the glass.
+const streak = glowSprite(0xffffff, 1);
+streak.scale.set(0.5, 1.6, 1);
+streak.position.set(-1.7, 2.8, 1.9);
+streak.material.opacity = 0.18;
+scene.add(streak);
+
+const stand = new THREE.Mesh(new THREE.CylinderGeometry(FLOOR_R + 0.05, FLOOR_R + 0.35, 0.8, 40, 1),
+  new THREE.MeshStandardMaterial({ color: 0x5a1420, roughness: 0.55, metalness: 0.25 }));
+stand.position.y = -0.4;
+const rim = new THREE.Mesh(new THREE.TorusGeometry(FLOOR_R + 0.06, 0.05, 6, 48),
+  new THREE.MeshStandardMaterial({ color: 0xd9b45a, metalness: 0.9, roughness: 0.3, emissive: 0x3a2a08 }));
+rim.rotation.x = Math.PI / 2;
+const rim2 = rim.clone();
+rim2.scale.setScalar((FLOOR_R + 0.36) / (FLOOR_R + 0.06));
+rim2.position.y = -0.78;
+scene.add(stand, rim, rim2);
+const floor = new THREE.Mesh(new THREE.CircleGeometry(FLOOR_R, 48), new THREE.MeshBasicMaterial({ color: 0x0c1838 }));
+floor.rotation.x = -Math.PI / 2;
+floor.position.y = -0.005;
+scene.add(floor);
+
+// ---------------------------------------------------------------- waterfall terrain
+const F_LO = 60, F_HI = 1000;
+const NX = 112, NZ = 60;
+const TW = 3.7, TD = 3.5, HS = 1.25;
+const DZ = TD / (NZ - 1);
+const ROW_PERIOD = 1 / 30;           // a new time row 30 times per second (~2 s of history)
+const xOf = hz => (Math.log(hz / F_LO) / Math.log(F_HI / F_LO) - 0.5) * TW;
+const colHz = new Float32Array(NX + 1);
+for (let c = 0; c <= NX; c++) colHz[c] = F_LO * Math.pow(F_HI / F_LO, (c - 0.5) / (NX - 1));
+
+const hist = new Float32Array(NX * NZ);   // ring buffer of rows, values 0..1
+let head = 0;
+const tPos = new Float32Array(NX * NZ * 3);
+const tCol = new Float32Array(NX * NZ * 3);
+for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) {
+  const v = (j * NX + i) * 3;
+  tPos[v] = (i / (NX - 1) - 0.5) * TW;
+  tPos[v + 1] = 0;
+  tPos[v + 2] = TD / 2 - j * DZ;
+}
+const idx = [];
+for (let j = 0; j < NZ - 1; j++) for (let i = 0; i < NX - 1; i++) {
+  const a = j * NX + i, b = a + 1, c = a + NX, d = c + 1;
+  idx.push(a, c, b, b, c, d);
+}
+const terrGeo = new THREE.BufferGeometry();
+terrGeo.setAttribute('position', new THREE.BufferAttribute(tPos, 3));
+terrGeo.setAttribute('color', new THREE.BufferAttribute(tCol, 3));
+terrGeo.setIndex(idx);
+const terrain = new THREE.Mesh(terrGeo, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }));
+scene.add(terrain);
+// Faint ridge lines on top of the terrain for a crisp "contour" look.
+const ridges = new THREE.Mesh(terrGeo, new THREE.MeshBasicMaterial({ color: 0x9cc4ff, wireframe: true, transparent: true, opacity: 0.06, depthWrite: false }));
+scene.add(ridges);
+
+// Height colour ramp: deep night blue -> ice blue -> white snow peaks.
+const RAMP = [[0.02, 0.05, 0.16], [0.08, 0.2, 0.5], [0.35, 0.6, 0.95], [0.85, 0.93, 1.0], [1, 1, 1]];
+function ramp(h, out, o) {
+  const x = clamp(h, 0, 1) * (RAMP.length - 1);
+  const i = Math.min(RAMP.length - 2, Math.floor(x)), f = x - i;
+  out[o] = lerp(RAMP[i][0], RAMP[i + 1][0], f);
+  out[o + 1] = lerp(RAMP[i][1], RAMP[i + 1][1], f);
+  out[o + 2] = lerp(RAMP[i][2], RAMP[i + 1][2], f);
+}
+
+function pushRow(sp) {
+  head = (head + 1) % NZ;
+  const prev = ((head - 1 + NZ) % NZ) * NX, row = head * NX;
+  for (let c = 0; c < NX; c++) {
+    let v = 0;
+    if (sp) {
+      const b0 = Math.max(0, Math.floor(colHz[c] / sp.binHz)), b1 = Math.min(sp.db.length - 1, Math.ceil(colHz[c + 1] / sp.binHz));
+      let m = -200;
+      for (let b = b0; b <= b1; b++) if (sp.db[b] > m) m = sp.db[b];
+      v = R.norm(sp, m);
+      v = v * v * (3 - 2 * v);              // soften the noise floor, sharpen peaks
+    }
+    hist[row + c] = lerp(hist[prev + c], v, 0.75);
+  }
+}
+
+function updateTerrain() {
+  for (let j = 0; j < NZ; j++) {
+    const src = ((head - j + NZ) % NZ) * NX;
+    const fade = 1 - j / NZ * 0.35;
+    for (let i = 0; i < NX; i++) {
+      const h = hist[src + i];
+      const v = (j * NX + i) * 3;
+      tPos[v + 1] = h * HS * fade;
+      // Fake lighting from the slope along x (cheap, no normals needed).
+      const hl = i > 0 ? hist[src + i - 1] : h;
+      const shade = clamp(0.85 + (h - hl) * 3.5, 0.55, 1.25);
+      ramp(h * 1.05, tCol, v);
+      tCol[v] *= shade; tCol[v + 1] *= shade; tCol[v + 2] *= shade;
+    }
+  }
+  terrGeo.attributes.position.needsUpdate = true;
+  terrGeo.attributes.color.needsUpdate = true;
+}
+const frontHeight = hz => {
+  const c = clamp(Math.round((Math.log(hz / F_LO) / Math.log(F_HI / F_LO)) * (NX - 1)), 0, NX - 1);
+  return hist[head * NX + c] * HS;
+};
+
+// ---------------------------------------------------------------- light pillars (harmonic cursors)
+const PILLAR_H = 2.5;
+const pillarGeo = new THREE.CylinderGeometry(0.014, 0.022, 1, 6, 1, true);
+pillarGeo.translate(0, 0.5, 0);
+const pillars = [];
+for (let n = 0; n < 24; n++) {
+  const m = new THREE.Mesh(pillarGeo, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
+  const halo = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.09, 1, 8, 1, true).translate(0, 0.5, 0),
+    new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
+  const foot = glowSprite(0xffffff, 0.45);
+  scene.add(m, halo, foot);
+  pillars.push({ m, halo, foot, x: 0, o: 0, col: new THREE.Color(0xffffff), h: 1 });
+}
+
+// ---------------------------------------------------------------- lanterns (target strings at the front edge)
+function labelTexture(text, sub) {
+  const c = document.createElement('canvas');
+  c.width = 96; c.height = 64;
+  const g = c.getContext('2d');
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.font = '800 36px -apple-system, system-ui, sans-serif';
+  g.fillStyle = '#fff';
+  g.fillText(text, 48, 26);
+  g.font = '600 18px -apple-system, system-ui, sans-serif';
+  g.fillStyle = 'rgba(200,215,255,0.8)';
+  g.fillText(sub, 48, 52);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+const LANT_Z = TD / 2 + 0.12;
+const lanterns = G.map((s, i) => {
+  const x = xOf(s.hz);
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 0.12, 6),
+    new THREE.MeshStandardMaterial({ color: 0x223355, emissive: 0xffc860, emissiveIntensity: 0.2, roughness: 0.4 }));
+  body.position.set(x, 0.07, LANT_Z);
+  const glow = glowSprite(0xffd36b, 0.5);
+  glow.position.set(x, 0.09, LANT_Z + 0.02);
+  const label = new THREE.Sprite(new THREE.SpriteMaterial({ map: labelTexture(s.name, s.label), transparent: true, depthWrite: false, opacity: 0.6 }));
+  label.scale.set(0.3, 0.2, 1);
+  label.position.set(x, -0.2, LANT_Z + 0.25);
+  scene.add(body, glow, label);
+  return { s, body, glow, label, on: 0, col: new THREE.Color(0xffd36b) };
+});
+
+// ---------------------------------------------------------------- snow inside the globe
+const SNOW = REDUCED ? 220 : 520;
+const snowPos = new Float32Array(SNOW * 3);
+const snowGeo = new THREE.BufferGeometry();
+snowGeo.setAttribute('position', new THREE.BufferAttribute(snowPos, 3));
+const snowMat = new THREE.PointsMaterial({ size: 0.055, map: SNOWTEX, color: 0xffffff, transparent: true, opacity: 0.9, depthWrite: false });
+scene.add(new THREE.Points(snowGeo, snowMat));
+let swirl = 0;
+function updateSnow(t, swirlSpeed, dt) {
+  swirl += swirlSpeed * dt;
+  const top = GLOBE_Y + GLOBE_R - 0.15;
+  for (let i = 0; i < SNOW; i++) {
+    const sp = (REDUCED ? 0.06 : 0.14) + hash(i, 2) * 0.22;
+    const lift = swirlSpeed > 0.3 ? Math.sin(swirl * 0.7 + i) * 0.4 : 0;
+    const y = ((hash(i, 1) * top - t * sp) % top + top) % top + lift * 0.3;
+    const dy = y - GLOBE_Y;
+    const maxR = Math.sqrt(Math.max(0, GLOBE_R * GLOBE_R - dy * dy)) - 0.12;
+    const rr = Math.sqrt(hash(i, 3)) * maxR;
+    const th = hash(i, 4) * Math.PI * 2 + swirl * (0.6 + 0.8 * (1 - rr / GLOBE_R)) + Math.sin(t * 0.5 + i) * 0.05;
+    snowPos[i * 3] = Math.cos(th) * rr;
+    snowPos[i * 3 + 1] = Math.max(0.02, y);
+    snowPos[i * 3 + 2] = Math.sin(th) * rr;
+  }
+  snowGeo.attributes.position.needsUpdate = true;
+}
+
+// ---------------------------------------------------------------- resize / touch tilt
+let W = 0, H = 0, camDist = 12;
+function resize() {
+  W = window.innerWidth; H = window.innerHeight;
+  renderer.setSize(W, H, false);
+  camera.aspect = W / H;
+  camera.updateProjectionMatrix();
+  const tv = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+  camDist = Math.max((GLOBE_R + 0.35) / (tv * camera.aspect), (GLOBE_R + 0.3) / tv * 1.25);
+  sizeSpectrum();
+}
+window.addEventListener('resize', resize);
+
+let yaw = 0, pitch = 0.42, yawT = 0, pitchT = 0.42, drag = null;
+canvas.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY }; canvas.setPointerCapture(e.pointerId); });
+canvas.addEventListener('pointermove', e => {
+  if (!drag) return;
+  yawT = clamp(yawT - (e.clientX - drag.x) * 0.005, -0.8, 0.8);
+  pitchT = clamp(pitchT + (e.clientY - drag.y) * 0.004, 0.12, 1.0);
+  drag = { x: e.clientX, y: e.clientY };
+});
+const endDrag = () => { drag = null; };
+canvas.addEventListener('pointerup', endDrag);
+canvas.addEventListener('pointercancel', endDrag);
+
+// ---------------------------------------------------------------- 2D spectrum (#spectrum, read by the jury)
+const spec = $('spectrum');
+const sctx = spec.getContext('2d');
+let SW = 0, SH = 0, SDPR = 1;
+function sizeSpectrum() {
+  SDPR = Math.min(2, window.devicePixelRatio || 1);
+  SW = spec.clientWidth; SH = spec.clientHeight;
+  spec.width = Math.round(SW * SDPR); spec.height = Math.round(SH * SDPR);
+}
+const STRING_COLS = ['#ff7b7b', '#ffb36b', '#ffe27a', '#8ef0a6', '#7ec8ff', '#c9a2ff'];
+const centsCol = c => (Math.abs(c) <= R.IN_TUNE_CENTS ? '#ffd36b' : c < 0 ? '#5fb4ff' : '#ff5a5f');
+
+function peakDb(sp, f0, f1) {
+  const b0 = Math.max(0, Math.floor(f0 / sp.binHz)), b1 = Math.min(sp.db.length - 1, Math.ceil(f1 / sp.binHz));
+  let m = -200;
+  for (let b = b0; b <= b1; b++) if (sp.db[b] > m) m = sp.db[b];
+  return m;
+}
+
+function drawSpectrum(f, st) {
+  const c = sctx;
+  c.setTransform(SDPR, 0, 0, SDPR, 0, 0);
+  c.clearRect(0, 0, SW, SH);
+  const sp = f.spectrum;
+  const mainW = Math.round(SW * 0.66), gap = 8, zx = mainW + gap, zw = SW - zx;
+  const top = 14, bot = SH - 4, hh = bot - top;
+  const X = hz => Math.log(hz / F_LO) / Math.log(F_HI / F_LO) * mainW;
+
+  // Target markers for all six strings.
+  c.font = '600 10px -apple-system, system-ui, sans-serif';
+  c.textAlign = 'center';
+  G.forEach((s, i) => {
+    const x = X(s.hz);
+    const hot = st.activeStrings[i];
+    c.strokeStyle = hot ? 'rgba(255,211,107,0.7)' : 'rgba(255,255,255,0.14)';
+    c.lineWidth = 1;
+    c.setLineDash([2, 3]);
+    c.beginPath(); c.moveTo(x, top); c.lineTo(x, bot); c.stroke();
+    c.setLineDash([]);
+    c.fillStyle = hot ? '#ffd36b' : 'rgba(220,230,255,0.55)';
+    c.fillText(s.name + s.label, x, 10);
+  });
+
+  // Spectrum curve (peak-preserving on the log axis).
+  if (sp) {
+    const grd = c.createLinearGradient(0, top, 0, bot);
+    grd.addColorStop(0, 'rgba(255,240,200,0.55)');
+    grd.addColorStop(1, 'rgba(110,170,255,0.05)');
+    c.beginPath(); c.moveTo(0, bot);
+    for (let px = 0; px <= mainW; px += 1.5) {
+      const f0 = F_LO * Math.pow(F_HI / F_LO, px / mainW), f1 = F_LO * Math.pow(F_HI / F_LO, (px + 1.5) / mainW);
+      const y = bot - R.norm(sp, peakDb(sp, f0, f1)) * hh;
+      c.lineTo(px, y);
+    }
+    c.lineTo(mainW, bot); c.closePath();
+    c.fillStyle = grd; c.fill();
+    c.strokeStyle = 'rgba(235,242,255,0.85)'; c.lineWidth = 1.2; c.stroke();
+  }
+
+  // Harmonic cursor families.
+  const fams = [];
+  if (f.mode === 'single' || f.mode === 'beat') {
+    if (f.harmonics && f.harmonics.length) fams.push({ hs: f.harmonics, col: st.tuned ? '#ffd36b' : '#ffffff' });
+    if (f.mode === 'beat' && f.pair && f.pair[1]) fams.push({ hs: [1, 2, 3, 4, 5, 6].map(k => f.pair[1].hz * k), col: '#ff9ecb' });
+  } else if (f.pitches) {
+    f.pitches.forEach(p => fams.push({ hs: [1, 2, 3, 4, 5, 6].map(k => p.hz * k), col: STRING_COLS[p.string ? p.string.index : 0] }));
+  }
+  fams.forEach(fam => {
+    fam.hs.forEach((h, k) => {
+      if (h < F_LO || h > F_HI) return;
+      const x = X(h);
+      c.globalAlpha = k === 0 ? 0.95 : 0.55 - k * 0.05;
+      c.strokeStyle = fam.col; c.lineWidth = k === 0 ? 1.6 : 1;
+      c.beginPath(); c.moveTo(x, top + 2); c.lineTo(x, bot); c.stroke();
+      c.fillStyle = fam.col;
+      c.font = '600 8px -apple-system, system-ui, sans-serif';
+      c.fillText((k + 1) + '×', x, bot - 2 - hh + 10);
+    });
+  });
+  c.globalAlpha = 1;
+
+  // Right panel: zoom band / envelope / per-string cents.
+  c.fillStyle = 'rgba(255,255,255,0.04)';
+  c.fillRect(zx, top - 10, zw, bot - top + 10);
+  c.font = '600 9px -apple-system, system-ui, sans-serif';
+  c.textAlign = 'left';
+  c.fillStyle = 'rgba(220,230,255,0.55)';
+  if (f.mode === 'beat' && f.envelope) {
+    c.fillText('Verhokäyrä 0–5 Hz', zx + 4, top - 1);
+    const env = f.envelope, n = Math.min(env.db.length, Math.floor(5 / env.binHz));
+    let lo = Infinity, hi = -Infinity;
+    for (let b = 0; b < n; b++) { lo = Math.min(lo, env.db[b]); hi = Math.max(hi, env.db[b]); }
+    if (hi - lo < 10) hi = lo + 10;
+    c.beginPath();
+    for (let b = 0; b < n; b++) {
+      const x = zx + b / (n - 1) * zw, y = bot - (env.db[b] - lo) / (hi - lo) * (hh - 6);
+      if (b === 0) c.moveTo(x, y); else c.lineTo(x, y);
+    }
+    c.strokeStyle = '#ff9ecb'; c.lineWidth = 1.4; c.stroke();
+    if (f.beatHz) {
+      const x = zx + Math.min(1, f.beatHz / 5) * zw;
+      c.strokeStyle = '#ffd36b'; c.beginPath(); c.moveTo(x, top); c.lineTo(x, bot); c.stroke();
+    }
+  } else if ((f.mode === 'strum' || f.mode === 'chord') && f.pitches && f.pitches.length) {
+    c.fillText('Sentit / kieli', zx + 4, top - 1);
+    const mid = top + hh / 2;
+    c.strokeStyle = 'rgba(255,211,107,0.5)'; c.beginPath(); c.moveTo(zx, mid); c.lineTo(zx + zw, mid); c.stroke();
+    f.pitches.forEach((p, i) => {
+      const x = zx + (i + 0.5) / f.pitches.length * zw;
+      const y = mid - clamp(p.cents, -50, 50) / 50 * (hh / 2 - 6);
+      c.fillStyle = centsCol(p.cents);
+      c.beginPath(); c.arc(x, y, 4, 0, Math.PI * 2); c.fill();
+    });
+  } else if (st.string && sp) {
+    // Zoom band +-50 cents around the current string: small detuning is clearly visible here.
+    const s = st.string;
+    c.fillText('Zoom ±50 c · ' + s.name + ' ' + s.label, zx + 4, top - 1);
+    const cx = zx + zw / 2;
+    const tw = 5 / 50 * zw / 2;
+    c.fillStyle = 'rgba(255,211,107,0.14)';
+    c.fillRect(cx - tw, top, tw * 2, hh);
+    c.strokeStyle = 'rgba(255,211,107,0.8)'; c.lineWidth = 1;
+    c.beginPath(); c.moveTo(cx, top); c.lineTo(cx, bot); c.stroke();
+    c.beginPath();
+    for (let px = 0; px <= zw; px += 1) {
+      const cents = (px / zw - 0.5) * 100;
+      const hz = s.hz * Math.pow(2, cents / 1200);
+      const y = bot - R.norm(sp, R.dbAt(sp, hz)) * hh;
+      if (px === 0) c.moveTo(zx + px, y); else c.lineTo(zx + px, y);
+    }
+    c.strokeStyle = 'rgba(235,242,255,0.9)'; c.lineWidth = 1.3; c.stroke();
+    if (st.cents != null) {
+      const x = cx + clamp(st.cents, -50, 50) / 50 * zw / 2;
+      c.strokeStyle = centsCol(st.cents); c.lineWidth = 2;
+      c.beginPath(); c.moveTo(x, top); c.lineTo(x, bot); c.stroke();
+    }
+  } else {
+    c.fillText('Kuuntelen…', zx + 4, top - 1);
+  }
+}
+
+
+// ---------------------------------------------------------------- HUD
+const hero = $('hero');
+const strumRow = $('strum-row');
+const srCells = G.map(s => {
+  const d = document.createElement('div');
+  d.className = 'sr off';
+  d.innerHTML = `<b>${s.name}</b><i>${s.label}</i><span>–</span>`;
+  strumRow.appendChild(d);
+  return { d, v: d.querySelector('span'), cls: 'sr off', txt: '–' };
+});
+const chordCells = G.map(s => {
+  const d = document.createElement('div');
+  d.innerHTML = `${s.name}<i>${s.label}</i>`;
+  $('chord-strings').appendChild(d);
+  return d;
+});
+const MODE_FI = { single: 'Yksi kieli', beat: 'Huojunta', strum: 'Rämpytys', chord: 'Sointu', silent: 'Kuuntelen…' };
+const fmtC = c => (c > 0 ? '+' : c < 0 ? '−' : '±') + Math.abs(Math.round(c));
+function setText(el, v) { if (el.textContent !== v) el.textContent = v; }
+function setClass(el, k, on) { if (el.classList.contains(k) !== on) el.classList.toggle(k, on); }
+const tick$ = $('meter-tick');
+
+// ---------------------------------------------------------------- state + frame loop
+const st = {
+  frame: null, cents: null, string: null, tuned: false, tunedHold: 0, gold: 0,
+  stringCents: new Array(6).fill(null), rowAcc: 0, swirl: 0.08,
+};
+R.subscribe(f => { st.frame = f; });
+
+const C_FLAT = new THREE.Color(0x5fb4ff), C_GOLD = new THREE.Color(0xffd36b), C_SHARP = new THREE.Color(0xff5a5f), C_WHITE = new THREE.Color(0xeaf2ff);
+const tmp = new THREE.Color();
+function colourForCents(c, out) {
+  return out.copy(C_GOLD).lerp(c < 0 ? C_FLAT : C_SHARP, clamp(Math.abs(c) / 25, 0, 1));
+}
+
+let last = performance.now();
+const t0 = performance.now();
+function tick(now) {
+  requestAnimationFrame(tick);
+  const dt = Math.min(0.1, (now - last) / 1000); last = now;
+  const t = (now - t0) / 1000;
+  const f = st.frame;
+  const k = 1 - Math.exp(-dt / 0.12);
+
+  let mode = 'silent';
+  const active = new Array(6).fill(false), target = new Array(6).fill(null);
+  if (f) {
+    mode = f.mode;
+    R.fillJuryFields(f);
+    if ((mode === 'single' || mode === 'beat') && f.string && f.cents != null) {
+      if (!st.string || st.string.index !== f.string.index) { st.string = f.string; st.cents = f.cents; }
+      st.cents = lerp(st.cents ?? f.cents, f.cents, k);
+      active[f.string.index] = true;
+      target[f.string.index] = st.cents;
+    } else if ((mode === 'strum' || mode === 'chord') && f.pitches) {
+      for (const p of f.pitches) {
+        if (!p.string) continue;
+        const i = p.string.index;
+        active[i] = true;
+        if (target[i] == null || Math.abs(p.cents) < Math.abs(target[i])) target[i] = p.cents;
+      }
+    }
+    if (mode === 'silent') st.string = null;
+  }
+  for (let i = 0; i < 6; i++) {
+    st.stringCents[i] = target[i] == null ? null : st.stringCents[i] == null ? target[i] : lerp(st.stringCents[i], target[i], k);
+  }
+
+  let tunedNow = false;
+  if (mode === 'single' && st.cents != null) tunedNow = Math.abs(st.cents) <= R.IN_TUNE_CENTS && !!f.inTune;
+  else if (mode === 'beat') tunedNow = !!(f && f.inTune);
+  else if (mode === 'strum') tunedNow = active.filter(Boolean).length >= 4 && st.stringCents.every((c, i) => !active[i] || Math.abs(c) <= R.IN_TUNE_CENTS);
+  if (mode !== st.lastMode) { st.tunedHold = 0; st.lastMode = mode; }
+  st.tunedHold = tunedNow ? Math.min(1, st.tunedHold + dt * 4) : Math.max(0, st.tunedHold - dt * 2.5);
+  st.tuned = st.tunedHold > 0.5;
+
+  // ---- HUD
+  setText($('mode-line'), MODE_FI[mode] || '');
+  const multi = mode === 'strum' || mode === 'chord';
+  setClass(hero, 'multi', multi);
+  const showSingle = !multi && mode !== 'silent' && st.string && st.cents != null;
+  if (showSingle) {
+    setText($('hero-name'), st.string.name);
+    setText($('hero-num'), 'kieli ' + st.string.label);
+    setText($('cents-big'), fmtC(st.cents));
+    setText($('cents-sub'), st.tuned ? 'Vireessä ✓' : st.cents < 0 ? 'matala – kiristä' : 'korkea – löysää');
+    tick$.style.left = (50 + clamp(st.cents, -50, 50)) + '%';
+    tick$.style.opacity = '1';
+    tick$.style.background = st.tuned ? '#ffd36b' : st.cents < 0 ? '#5fb4ff' : '#ff5a5f';
+  } else if (multi) {
+    setText($('hero-name'), mode === 'chord' && f.chord ? f.chord.name : '♪');
+    setText($('hero-num'), mode === 'chord' ? 'sointu' : 'kaikki kielet');
+    setText($('cents-big'), '');
+    setText($('cents-sub'), '');
+    tick$.style.opacity = '0';
+  } else {
+    setText($('hero-name'), '–');
+    setText($('hero-num'), 'kieli –');
+    setText($('cents-big'), '–');
+    setText($('cents-sub'), 'Soita kieltä');
+    tick$.style.opacity = '0';
+  }
+  setClass(hero, 'held', !!(f && f.held));
+  setClass(hero, 'tuned', !!showSingle && st.tuned);
+  setClass(hero, 'flat', !!showSingle && !st.tuned && st.cents < 0);
+  setClass(hero, 'sharp', !!showSingle && !st.tuned && st.cents > 0);
+
+  setClass($('panel-beat'), 'on', mode === 'beat');
+  if (mode === 'beat' && f) {
+    setText($('beat-big'), f.beatHz != null ? f.beatHz.toFixed(1) : '–');
+    const pr = f.pair ? f.pair.map(p => p.label + ' ' + p.hz.toFixed(1) + ' Hz').join('  ·  ') : '';
+    setText($('beat-sub'), st.tuned ? 'Ei huojuntaa – vireessä ✓' : 'Huojunta · ' + pr);
+  }
+  setClass($('panel-strum'), 'on', mode === 'strum');
+  if (mode === 'strum') {
+    G.forEach((s, i) => {
+      const c = st.stringCents[i], cell = srCells[i];
+      const cls = c == null ? 'sr off' : Math.abs(c) <= R.IN_TUNE_CENTS ? 'sr ok' : c < 0 ? 'sr fl' : 'sr sh';
+      const txt = c == null ? '–' : fmtC(c);
+      if (cell.cls !== cls) { cell.d.className = cls; cell.cls = cls; }
+      if (cell.txt !== txt) { cell.v.textContent = txt; cell.txt = txt; }
+    });
+  }
+  const chordOn = mode === 'chord' && f && f.chord;
+  setClass($('panel-chord'), 'on', !!chordOn);
+  if (chordOn) {
+    setText($('chord-name'), f.chord.name);
+    chordCells.forEach((d, i) => setClass(d, 'in', active[i]));
+  }
+  if (f) drawSpectrum(f, { activeStrings: active, string: st.string, cents: st.cents, tuned: st.tuned });
+
+  // ---- terrain rows
+  st.rowAcc += dt;
+  while (st.rowAcc >= ROW_PERIOD) { st.rowAcc -= ROW_PERIOD; pushRow(f && mode !== 'silent' ? f.spectrum : (f ? f.spectrum : null)); }
+  updateTerrain();
+  const scroll = (st.rowAcc / ROW_PERIOD) * DZ;
+  terrain.position.z = ridges.position.z = -scroll;
+
+  // ---- pillars
+  st.gold = lerp(st.gold, st.tuned ? 1 : 0, 1 - Math.exp(-dt / 0.25));
+  const fams = [];
+  if ((mode === 'single' || mode === 'beat') && f && f.harmonics) {
+    fams.push({ hs: f.harmonics.slice(0, 6), col: tmp.copy(C_WHITE).lerp(C_GOLD, st.gold).getHex() });
+    if (mode === 'beat' && f.pair && f.pair[1]) fams.push({ hs: [1, 2, 3].map(m => f.pair[1].hz * m), col: 0xff9ecb });
+  } else if (multi && f && f.pitches) {
+    f.pitches.forEach(p => fams.push({ hs: [1, 2, 3].map(m => p.hz * m), col: new THREE.Color(STRING_COLS[p.string ? p.string.index : 0]).getHex() }));
+  }
+  let n = 0;
+  for (const fam of fams) {
+    fam.hs.forEach((h, j) => {
+      if (n >= pillars.length || h < F_LO || h > F_HI) return;
+      const p = pillars[n++];
+      const x = xOf(h);
+      p.x = p.o < 0.05 ? x : lerp(p.x, x, k * 2);
+      p.o = lerp(p.o, 1 / (1 + j * 0.35), k);
+      p.col.set(fam.col);
+      p.h = PILLAR_H * (j === 0 ? 1 : 0.8);
+    });
+  }
+  for (let i = 0; i < pillars.length; i++) {
+    const p = pillars[i];
+    if (i >= n) p.o = lerp(p.o, 0, k);
+    const vis = p.o > 0.01;
+    p.m.visible = p.halo.visible = p.foot.visible = vis;
+    if (!vis) continue;
+    const base = frontHeight(F_LO * Math.pow(F_HI / F_LO, p.x / TW + 0.5));
+    const flick = REDUCED ? 1 : 0.9 + 0.1 * Math.sin(t * 9 + i * 1.7);
+    const zp = TD / 2 - 0.25;
+    p.m.position.set(p.x, base, zp);
+    p.halo.position.copy(p.m.position);
+    p.m.scale.y = p.halo.scale.y = p.h;
+    p.m.material.color.copy(p.col);
+    p.halo.material.color.copy(p.col);
+    p.m.material.opacity = p.o * 0.9 * flick;
+    p.halo.material.opacity = p.o * (0.12 + 0.18 * st.gold) * flick;
+    p.foot.position.set(p.x, base + 0.02, zp);
+    p.foot.material.color.copy(p.col);
+    p.foot.material.opacity = p.o * 0.8;
+    p.foot.scale.setScalar(0.35 + st.gold * 0.3);
+  }
+
+  // ---- lanterns
+  lanterns.forEach((l, i) => {
+    const c = st.stringCents[i];
+    const on = active[i] && c != null;
+    l.on = lerp(l.on, on ? 1 : 0, k);
+    if (on) colourForCents(c, tmp); else tmp.set(0xffd36b);
+    if (mode === 'chord' && on) tmp.copy(C_GOLD);
+    l.col.lerp(tmp, k);
+    l.body.material.emissive.copy(l.col);
+    l.body.material.emissiveIntensity = 0.25 + l.on * 1.4;
+    l.glow.material.color.copy(l.col);
+    l.glow.material.opacity = 0.25 + l.on * 0.75 + (REDUCED ? 0 : Math.sin(t * 2.3 + i) * 0.05);
+    l.glow.scale.setScalar(0.4 + l.on * 0.45);
+    l.label.material.opacity = 0.45 + l.on * 0.55;
+  });
+
+  // ---- snow swirl (celebration)
+  st.swirl = lerp(st.swirl, st.tuned && !REDUCED ? 1.6 : 0.06, 1 - Math.exp(-dt / 0.6));
+  updateSnow(t, st.swirl, dt);
+  snowMat.color.copy(C_WHITE).lerp(C_GOLD, st.gold * 0.35);
+  glassFront.material.opacity = 0.1 + st.gold * 0.06;
+  glassFront.material.emissive = glassFront.material.emissive || new THREE.Color();
+  glassFront.material.emissive.copy(C_GOLD).multiplyScalar(st.gold * 0.08);
+
+  // ---- camera: touch tilt + gentle idle drift
+  const drift = REDUCED ? 0 : Math.sin(t * 0.12) * 0.12;
+  yaw = lerp(yaw, yawT + drift, 1 - Math.exp(-dt / 0.25));
+  pitch = lerp(pitch, pitchT, 1 - Math.exp(-dt / 0.25));
+  if (!drag) yawT *= 1 - dt * 0.15;
+  const cy = 0.9;
+  camera.position.set(Math.sin(yaw) * Math.cos(pitch) * camDist, cy + Math.sin(pitch) * camDist, Math.cos(yaw) * Math.cos(pitch) * camDist);
+  camera.lookAt(0, cy - 0.35, 0);
+
+  renderer.render(scene, camera);
+}
+
+// ---------------------------------------------------------------- start
+async function go(demo) {
+  $('start').classList.add('gone');
+  try {
+    const src = demo ? await R.startDemo() : await R.start();
+    setText($('src-pill'), src === 'mic' ? 'Mikrofoni' : 'Demo');
+  } catch (e) {
+    await R.startDemo();
+    setText($('src-pill'), 'Demo (ei mikrofonia)');
+  }
+}
+$('start-btn').addEventListener('click', () => go(false));
+$('demo-btn').addEventListener('click', () => go(true));
+
+resize();
+requestAnimationFrame(tick);

@@ -1,1 +1,215 @@
-<!doctype html><html lang="fi"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob: mediastream:; font-src 'self' data:; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#060a12"><title>Viritin</title><style>:root{--bg: #060a12;--panel: #0c1322;--panel2: #101a2e;--line: #1c2a44;--text: #e8eefc;--dim: #7f8fb0;--accent: #39d0ff;--ok: #34e08a;--warn: #ffb020;--bad: #ff5a4f}*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-family:-apple-system,system-ui,Segoe UI,Roboto,sans-serif;-webkit-text-size-adjust:100%}body{display:flex;flex-direction:column;min-height:100%;overflow-x:hidden;padding:max(6px,env(safe-area-inset-top)) 8px max(6px,env(safe-area-inset-bottom));gap:6px}button{font:inherit;color:inherit}.num{font-variant-numeric:tabular-nums}.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:3px;padding:3px;background:var(--panel);border:1px solid var(--line);border-radius:12px;flex:none}.tabs button{border:0;background:transparent;padding:10px 2px;min-height:42px;border-radius:9px;font-size:15px;font-weight:600;color:var(--dim)}.tabs button.on{background:var(--accent);color:#031019}.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;position:relative}.spec{flex:none;padding:6px 6px 4px}.spec-head{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--dim);letter-spacing:.06em;text-transform:uppercase;padding:0 2px 4px}.spec-head .title{color:var(--accent);font-weight:700}.spec-head .grow{flex:1}.level{width:56px;height:8px;background:#16223a;border-radius:4px;overflow:hidden}.level i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--ok),var(--warn) 75%,var(--bad));transform-origin:left;transform:scaleX(0)}.zoom{border:1px solid var(--accent);background:transparent;color:var(--accent);border-radius:8px;padding:4px 10px;min-height:30px;font-size:13px;font-weight:700;letter-spacing:.04em}.zoom.on{background:var(--accent);color:#031019}html{width:100%;max-width:100%;overflow-x:hidden}body{width:100%;max-width:100vw}body>*{min-width:0;max-width:100%}.card{overflow:hidden}canvas{display:block;width:100%;max-width:100%;min-width:0}#spectrum{height:clamp(140px,30vh,250px)}#aux{height:clamp(96px,17vh,150px);margin-top:4px}body.m-tune #aux{height:clamp(50px,8vh,76px)}#waterfall{height:clamp(64px,11vh,110px);margin-top:4px;border-radius:6px}body.m-strum #waterfall{height:clamp(56px,9vh,90px)}.settings{flex:none;display:flex;align-items:center;gap:6px;font-size:13px;color:var(--dim)}.settings .grow{flex:1}.settings button{border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:8px;min-height:32px;min-width:34px;padding:2px 9px;font-size:14px;font-weight:700}.settings button.on{background:var(--accent);color:#031019;border-color:var(--accent)}.settings b{color:var(--text);font-size:15px;min-width:3.2em;text-align:center}body.m-chord #spectrum,body.m-tune.nozoom #spectrum{height:clamp(180px,40vh,320px)}body.m-strum #aux{height:clamp(170px,30vh,250px)}body.m-chord #aux,body.m-tune.nozoom #aux{display:none}body:not(.m-tune) #zoomBtn{display:none}.panel{display:none;flex:1 0 auto;padding:10px 12px;transition:background .25s,border-color .25s}body.m-tune #pTune,body.m-beat #pBeat,body.m-strum #pStrum,body.m-chord #pChord{display:block}.held{opacity:.45}.tune-top{display:flex;align-items:center;gap:14px}.big{font-size:84px;line-height:.9;font-weight:800;min-width:64px;text-align:center}.tcol{flex:1;min-width:0}.sub{color:var(--dim);font-size:16px;font-weight:600}.cents{font-size:46px;font-weight:800;line-height:1.05}.unit{font-size:.45em;color:var(--dim);margin-left:4px;font-weight:600}.gauge{position:relative;height:26px;margin:10px 4px 2px;border-radius:6px;background:repeating-linear-gradient(90deg,#2a3a5c 0 1px,transparent 1px 10%),#0a1120;border:1px solid var(--line)}.gwin{position:absolute;top:0;bottom:0;left:47%;width:6%;background:#34e08a59}.gmid{position:absolute;top:-3px;bottom:-3px;left:50%;width:2px;margin-left:-1px;background:var(--ok)}.needle{position:absolute;top:-6px;bottom:-6px;left:50%;width:6px;margin-left:-3px;border-radius:3px;background:var(--warn);box-shadow:0 0 10px var(--warn)}.gl{display:flex;justify-content:space-between;font-size:12px;color:var(--dim);padding:0 2px}.hint{font-size:21px;font-weight:700;margin:6px 0 8px;min-height:1.3em}.chips{display:grid;grid-template-columns:repeat(6,1fr);gap:5px}.chip{text-align:center;padding:7px 0;border-radius:9px;background:var(--panel2);border:1px solid var(--line);font-size:19px;font-weight:800;color:var(--dim)}.chip small{display:block;font-size:10px;font-weight:600}.chip.on{background:var(--accent);color:#031019;border-color:var(--accent)}#pTune.ok{background:#0b3a24;border-color:var(--ok)}#pTune.ok .needle{background:var(--ok);box-shadow:0 0 14px var(--ok)}#pTune.ok .hint{color:var(--ok)}#pTune.ok .chip.on{background:var(--ok);border-color:var(--ok)}#pTune.flat .hint,#pTune.sharp .hint{color:var(--warn)}.beat-top{display:flex;align-items:center;gap:14px}.dot{width:34px;height:34px;border-radius:50%;background:var(--accent);box-shadow:0 0 18px var(--accent);flex:none;opacity:.2}#pBeat.none .dot{background:var(--ok);box-shadow:0 0 18px var(--ok)}#pBeat.none #bText{color:var(--ok)}.huge{font-size:64px;font-weight:800;line-height:1}.info{color:var(--dim);font-size:14px;margin-top:6px;line-height:1.35}#pChord{text-align:center}.chord{font-size:96px;font-weight:800;line-height:1;color:var(--accent);text-shadow:0 0 24px rgba(57,208,255,.35)}.notes{display:flex;justify-content:center;gap:8px;margin-top:10px;flex-wrap:wrap}.notes span{min-width:52px;padding:8px 10px;border-radius:10px;background:var(--panel2);border:1px solid var(--accent);font-size:24px;font-weight:800}.strum-sum{font-size:22px;font-weight:800}.strum-sum.ok{color:var(--ok)}.meas{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:2px 10px;font-size:13px;color:var(--dim);padding:6px 8px;background:var(--panel);border:1px solid var(--line);border-radius:10px}.meas b{color:var(--text);font-weight:700}.meas .wide{grid-column:1 / -1}#status{flex:none;font-size:13px;color:var(--dim);text-align:center;min-height:1.2em}#startBox{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;background:#060a12d1;z-index:5;text-align:center}body.running #startBox{display:none}#start{width:min(100%,340px);min-height:76px;border:0;border-radius:18px;background:var(--accent);color:#031019;font-size:24px;font-weight:800;box-shadow:0 0 32px #39d0ff73}#start:disabled{opacity:.6}.lead{font-size:18px;color:var(--text)}.logo{font-size:15px;letter-spacing:.2em;text-transform:uppercase;color:var(--accent);font-weight:700}</style></head><body class="m-tune"><nav class="tabs" role="tablist" id="tabs"><button role="tab" data-mode="tune" class="on">Viritys</button><button role="tab" data-mode="beat">Huojunta</button><button role="tab" data-mode="strum">Rämpytys</button><button role="tab" data-mode="chord">Sointu</button></nav><div class="settings"><span>A =</span><button id="a4down" aria-label="Laske vertailu-A:ta">−</button><b class="num"><span id="a4">440</span> Hz</b><button id="a4up" aria-label="Nosta vertailu-A:ta">+</button><span class="grow"></span><span>Viritys</span><button id="tunStd" class="on">Vakio</button><button id="tunDrop">Drop D</button></div><section class="card spec"><div class="spec-head"><span class="title">Spektri</span><span id="band">60–1400 Hz</span><span class="grow"></span><button class="zoom on" id="zoomBtn" aria-pressed="true">Zoom ±100 c</button><span class="level" title="Tulotaso"><i id="lvl"></i></span></div><canvas id="spectrum"></canvas><canvas id="aux"></canvas><canvas id="waterfall"></canvas></section><section class="card panel" id="pTune"><div class="tune-top"><div class="big" id="tLabel">–</div><div class="tcol"><div class="sub" id="tNum">Soita yksi kieli</div><div class="cents num"><span id="tCents">–</span><span class="unit">snt</span></div></div></div><div class="gauge"><div class="gwin"></div><div class="gmid"></div><div class="needle" id="tNeedle"></div></div><div class="gl"><span>−50</span><span>−25</span><span>0</span><span>+25</span><span>+50</span></div><div class="hint" id="tHint">Soita yksi kieli</div><div class="chips" id="tChips"></div></section><section class="card panel" id="pBeat"><div class="beat-top"><div class="dot" id="bDot"></div><div><span class="huge num" id="bHz">–</span><span class="unit" style="font-size:24px">Hz</span></div></div><div class="hint" id="bText">Soita kaksi kieltä samalla sävelellä</div><div class="info">Yläkäyrä: verhokäyrän spektri (0–15 Hz), huippu = huojuntataajuus. Alakäyrä: äänen voimakkuuden sykkiminen.</div></section><section class="card panel" id="pStrum"><div class="strum-sum" id="sSum">Rämpytä kaikki kuusi kieltä avoimina</div><div class="info">Pylväs ylös = liian korkea (löysää ↓), alas = liian matala (kiristä ↑). Vihreä = vireessä (±5 snt).</div></section><section class="card panel" id="pChord"><div class="chord" id="cName">–</div><div class="notes" id="cNotes"></div><div class="info" id="cInfo">Soita sointu – spektriin merkitään soinnun sävelet.</div></section><div class="meas"><span>Taajuus <b class="num" id="hz"></b> Hz</span><span>Huojunta <b class="num" id="beat"></b> Hz</span><span class="wide">Perustaajuudet <b class="num" id="pitches"></b> Hz</span><span class="wide">Sointu <b id="chord"></b></span></div><div id="status">Mikrofoni ei ole päällä.</div><div id="startBox"><div class="logo">Kitaraviritin · spektrianalyysi</div><button id="start">Käynnistä viritin</button><div class="lead">Napauta ja salli mikrofoni</div></div><script src="tuning.js?v=5"></script><script src="dsp.js?v=5"></script><script src="poly.js?v=5"></script><script src="ui.js?v=5"></script><script src="app.js?v=5"></script></body></html>
+<!doctype html>
+<html lang="fi">
+<head>
+  <meta charset="utf-8">
+  <!-- Content-Security-Policy: the audio never leaves the phone. Required by the rules; do not change or remove. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob: mediastream:; font-src 'self' data:; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#060a12">
+  <title>Viritin</title>
+  <style>
+    :root {
+      --bg: #060a12; --panel: #0c1322; --panel2: #101a2e; --line: #1c2a44;
+      --text: #e8eefc; --dim: #7f8fb0; --accent: #39d0ff; --ok: #34e08a; --warn: #ffb020; --bad: #ff5a4f;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
+      font-family: -apple-system, system-ui, "Segoe UI", Roboto, sans-serif; -webkit-text-size-adjust: 100%; }
+    body { display: flex; flex-direction: column; min-height: 100%; overflow-x: hidden;
+      padding: max(6px, env(safe-area-inset-top)) 8px max(6px, env(safe-area-inset-bottom)); gap: 6px; }
+    button { font: inherit; color: inherit; }
+    .num { font-variant-numeric: tabular-nums; }
+
+    /* Mode tabs (segmented control) */
+    .tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px; padding: 3px;
+      background: var(--panel); border: 1px solid var(--line); border-radius: 12px; flex: none; }
+    .tabs button { border: 0; background: transparent; padding: 10px 2px; min-height: 42px; border-radius: 9px;
+      font-size: 15px; font-weight: 600; color: var(--dim); }
+    .tabs button.on { background: var(--accent); color: #031019; }
+
+    /* Spectrum card */
+    .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; position: relative; }
+    .spec { flex: none; padding: 6px 6px 4px; }
+    .spec-head { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--dim);
+      letter-spacing: .06em; text-transform: uppercase; padding: 0 2px 4px; }
+    .spec-head .title { color: var(--accent); font-weight: 700; }
+    .spec-head .grow { flex: 1; }
+    .level { width: 56px; height: 8px; background: #16223a; border-radius: 4px; overflow: hidden; }
+    .level i { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, var(--ok), var(--warn) 75%, var(--bad));
+      transform-origin: left; transform: scaleX(0); }
+    .zoom { border: 1px solid var(--accent); background: transparent; color: var(--accent); border-radius: 8px;
+      padding: 4px 10px; min-height: 30px; font-size: 13px; font-weight: 700; letter-spacing: .04em; }
+    .zoom.on { background: var(--accent); color: #031019; }
+    /* Keep the page exactly as wide as the phone: iOS grows an iframe to its content's width, and a
+       canvas' pixel size (CSS width x devicePixelRatio) must not count as content width. */
+    html { width: 100%; max-width: 100%; overflow-x: hidden; }
+    body { width: 100%; max-width: 100vw; }
+    body > * { min-width: 0; max-width: 100%; }
+    .card { overflow: hidden; }
+    canvas { display: block; width: 100%; max-width: 100%; min-width: 0; }
+    #spectrum { height: clamp(140px, 30vh, 250px); }
+    #aux { height: clamp(96px, 17vh, 150px); margin-top: 4px; }
+    body.m-tune #aux { height: clamp(50px, 8vh, 76px); }
+    #waterfall { height: clamp(64px, 11vh, 110px); margin-top: 4px; border-radius: 6px; }
+    body.m-strum #waterfall { height: clamp(56px, 9vh, 90px); }
+    /* Settings row: reference A and tuning */
+    .settings { flex: none; display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--dim); }
+    .settings .grow { flex: 1; }
+    .settings button { border: 1px solid var(--line); background: var(--panel); color: var(--text); border-radius: 8px;
+      min-height: 32px; min-width: 34px; padding: 2px 9px; font-size: 14px; font-weight: 700; }
+    .settings button.on { background: var(--accent); color: #031019; border-color: var(--accent); }
+    .settings b { color: var(--text); font-size: 15px; min-width: 3.2em; text-align: center; }
+    body.m-chord #spectrum, body.m-tune.nozoom #spectrum { height: clamp(180px, 40vh, 320px); }
+    body.m-strum #aux { height: clamp(170px, 30vh, 250px); }
+    body.m-chord #aux, body.m-tune.nozoom #aux { display: none; }
+    body:not(.m-tune) #zoomBtn { display: none; }
+
+    /* Mode panels */
+    .panel { display: none; flex: 1 0 auto; padding: 10px 12px; transition: background .25s, border-color .25s; }
+    body.m-tune #pTune, body.m-beat #pBeat, body.m-strum #pStrum, body.m-chord #pChord { display: block; }
+    .held { opacity: .45; }
+
+    /* Tune */
+    .tune-top { display: flex; align-items: center; gap: 14px; }
+    .big { font-size: 84px; line-height: .9; font-weight: 800; min-width: 64px; text-align: center; }
+    .tcol { flex: 1; min-width: 0; }
+    .sub { color: var(--dim); font-size: 16px; font-weight: 600; }
+    .cents { font-size: 46px; font-weight: 800; line-height: 1.05; }
+    .unit { font-size: .45em; color: var(--dim); margin-left: 4px; font-weight: 600; }
+    .gauge { position: relative; height: 26px; margin: 10px 4px 2px; border-radius: 6px;
+      background: repeating-linear-gradient(90deg, #2a3a5c 0 1px, transparent 1px 10%) , #0a1120;
+      border: 1px solid var(--line); }
+    .gwin { position: absolute; top: 0; bottom: 0; left: 47%; width: 6%; background: rgba(52,224,138,.35); }
+    .gmid { position: absolute; top: -3px; bottom: -3px; left: 50%; width: 2px; margin-left: -1px; background: var(--ok); }
+    .needle { position: absolute; top: -6px; bottom: -6px; left: 50%; width: 6px; margin-left: -3px; border-radius: 3px;
+      background: var(--warn); box-shadow: 0 0 10px var(--warn); }
+    .gl { display: flex; justify-content: space-between; font-size: 12px; color: var(--dim); padding: 0 2px; }
+    .hint { font-size: 21px; font-weight: 700; margin: 6px 0 8px; min-height: 1.3em; }
+    .chips { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; }
+    .chip { text-align: center; padding: 7px 0; border-radius: 9px; background: var(--panel2); border: 1px solid var(--line);
+      font-size: 19px; font-weight: 800; color: var(--dim); }
+    .chip small { display: block; font-size: 10px; font-weight: 600; }
+    .chip.on { background: var(--accent); color: #031019; border-color: var(--accent); }
+    #pTune.ok { background: #0b3a24; border-color: var(--ok); }
+    #pTune.ok .needle { background: var(--ok); box-shadow: 0 0 14px var(--ok); }
+    #pTune.ok .hint { color: var(--ok); }
+    #pTune.ok .chip.on { background: var(--ok); border-color: var(--ok); }
+    #pTune.flat .hint, #pTune.sharp .hint { color: var(--warn); }
+
+    /* Beat */
+    .beat-top { display: flex; align-items: center; gap: 14px; }
+    .dot { width: 34px; height: 34px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 18px var(--accent); flex: none; opacity: .2; }
+    #pBeat.none .dot { background: var(--ok); box-shadow: 0 0 18px var(--ok); }
+    #pBeat.none #bText { color: var(--ok); }
+    .huge { font-size: 64px; font-weight: 800; line-height: 1; }
+    .info { color: var(--dim); font-size: 14px; margin-top: 6px; line-height: 1.35; }
+
+    /* Chord */
+    #pChord { text-align: center; }
+    .chord { font-size: 96px; font-weight: 800; line-height: 1; color: var(--accent); text-shadow: 0 0 24px rgba(57,208,255,.35); }
+    .notes { display: flex; justify-content: center; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+    .notes span { min-width: 52px; padding: 8px 10px; border-radius: 10px; background: var(--panel2); border: 1px solid var(--accent);
+      font-size: 24px; font-weight: 800; }
+
+    /* Strum */
+    .strum-sum { font-size: 22px; font-weight: 800; }
+    .strum-sum.ok { color: var(--ok); }
+
+    /* Measurement bar: the bare values live here, always in the DOM */
+    .meas { flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: 2px 10px; font-size: 13px; color: var(--dim);
+      padding: 6px 8px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+    .meas b { color: var(--text); font-weight: 700; }
+    .meas .wide { grid-column: 1 / -1; }
+    #status { flex: none; font-size: 13px; color: var(--dim); text-align: center; min-height: 1.2em; }
+
+    /* Start overlay */
+    #startBox { position: fixed; left: 0; right: 0; bottom: 0; top: 0; display: flex; flex-direction: column; align-items: center;
+      justify-content: center; gap: 14px; padding: 24px; background: rgba(6,10,18,.82); z-index: 5; text-align: center; }
+    body.running #startBox { display: none; }
+    #start { width: min(100%, 340px); min-height: 76px; border: 0; border-radius: 18px; background: var(--accent); color: #031019;
+      font-size: 24px; font-weight: 800; box-shadow: 0 0 32px rgba(57,208,255,.45); }
+    #start:disabled { opacity: .6; }
+    .lead { font-size: 18px; color: var(--text); }
+    .logo { font-size: 15px; letter-spacing: .2em; text-transform: uppercase; color: var(--accent); font-weight: 700; }
+  </style>
+</head>
+<body class="m-tune">
+  <nav class="tabs" role="tablist" id="tabs">
+    <button role="tab" data-mode="tune" class="on">Viritys</button>
+    <button role="tab" data-mode="beat">Huojunta</button>
+    <button role="tab" data-mode="strum">Rämpytys</button>
+    <button role="tab" data-mode="chord">Sointu</button>
+  </nav>
+
+  <div class="settings">
+    <span>A =</span><button id="a4down" aria-label="Laske vertailu-A:ta">−</button><b class="num"><span id="a4">440</span> Hz</b><button id="a4up" aria-label="Nosta vertailu-A:ta">+</button>
+    <span class="grow"></span>
+    <span>Viritys</span><button id="tunStd" class="on">Vakio</button><button id="tunDrop">Drop D</button>
+  </div>
+
+  <section class="card spec">
+    <div class="spec-head">
+      <span class="title">Spektri</span><span id="band">60–1400 Hz</span><span class="grow"></span>
+      <button class="zoom on" id="zoomBtn" aria-pressed="true">Zoom ±100 c</button>
+      <span class="level" title="Tulotaso"><i id="lvl"></i></span>
+    </div>
+    <canvas id="spectrum"></canvas>
+    <canvas id="aux"></canvas>
+    <canvas id="waterfall"></canvas>
+  </section>
+
+  <section class="card panel" id="pTune">
+    <div class="tune-top">
+      <div class="big" id="tLabel">–</div>
+      <div class="tcol">
+        <div class="sub" id="tNum">Soita yksi kieli</div>
+        <div class="cents num"><span id="tCents">–</span><span class="unit">snt</span></div>
+      </div>
+    </div>
+    <div class="gauge"><div class="gwin"></div><div class="gmid"></div><div class="needle" id="tNeedle"></div></div>
+    <div class="gl"><span>−50</span><span>−25</span><span>0</span><span>+25</span><span>+50</span></div>
+    <div class="hint" id="tHint">Soita yksi kieli</div>
+    <div class="chips" id="tChips"></div>
+  </section>
+
+  <section class="card panel" id="pBeat">
+    <div class="beat-top">
+      <div class="dot" id="bDot"></div>
+      <div><span class="huge num" id="bHz">–</span><span class="unit" style="font-size:24px">Hz</span></div>
+    </div>
+    <div class="hint" id="bText">Soita kaksi kieltä samalla sävelellä</div>
+    <div class="info">Yläkäyrä: verhokäyrän spektri (0–15 Hz), huippu = huojuntataajuus. Alakäyrä: äänen voimakkuuden sykkiminen.</div>
+  </section>
+
+  <section class="card panel" id="pStrum">
+    <div class="strum-sum" id="sSum">Rämpytä kaikki kuusi kieltä avoimina</div>
+    <div class="info">Pylväs ylös = liian korkea (löysää ↓), alas = liian matala (kiristä ↑). Vihreä = vireessä (±5 snt).</div>
+  </section>
+
+  <section class="card panel" id="pChord">
+    <div class="chord" id="cName">–</div>
+    <div class="notes" id="cNotes"></div>
+    <div class="info" id="cInfo">Soita sointu – spektriin merkitään soinnun sävelet.</div>
+  </section>
+
+  <div class="meas">
+    <span>Taajuus <b class="num" id="hz"></b> Hz</span>
+    <span>Huojunta <b class="num" id="beat"></b> Hz</span>
+    <span class="wide">Perustaajuudet <b class="num" id="pitches"></b> Hz</span>
+    <span class="wide">Sointu <b id="chord"></b></span>
+  </div>
+  <div id="status">Mikrofoni ei ole päällä.</div>
+
+  <div id="startBox">
+    <div class="logo">Kitaraviritin · spektrianalyysi</div>
+    <button id="start">Käynnistä viritin</button>
+    <div class="lead">Napauta ja salli mikrofoni</div>
+  </div>
+
+  <script src="tuning.js?v=5"></script>
+  <script src="dsp.js?v=5"></script>
+  <script src="poly.js?v=5"></script>
+  <script src="ui.js?v=5"></script>
+  <script src="app.js?v=5"></script>
+</body>
+</html>

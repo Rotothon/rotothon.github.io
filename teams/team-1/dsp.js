@@ -1,1 +1,279 @@
-"use strict";function fftInPlace(a,c){const d=a.length;for(let n=1,m=0;n<d;n++){let r=d>>1;for(;m&r;r>>=1)m^=r;if(m^=r,n<m){let e=a[n];a[n]=a[m],a[m]=e,e=c[n],c[n]=c[m],c[m]=e}}for(let n=2;n<=d;n<<=1){const m=-2*Math.PI/n,r=Math.cos(m),e=Math.sin(m),l=n>>1;for(let i=0;i<d;i+=n){let k=1,h=0;for(let A=0;A<l;A++){const w=i+A,f=w+l,q=a[f]*k-c[f]*h,D=a[f]*h+c[f]*k;a[f]=a[w]-q,c[f]=c[w]-D,a[w]+=q,c[w]+=D;const C=k*r-h*e;h=k*e+h*r,k=C}}}}function cents(a,c){return 1200*Math.log2(a/c)}function createAnalyzer(a){const c=Math.max(1,Math.round(a/6e3)),d=a/c,n=4096,m=16384,r=12*c+1,e=new Float64Array(r),l=.42/c;let i=0;for(let M=0;M<r;M++){const o=M-(r-1)/2,F=o===0?2*l:Math.sin(2*Math.PI*l*o)/(Math.PI*o);e[M]=F*(.54-.46*Math.cos(2*Math.PI*M/(r-1))),i+=e[M]}for(let M=0;M<r;M++)e[M]/=i;const k=n*c+r,h=new Float64Array(n),A=new Float64Array(m),w=new Float64Array(m),f=new Float32Array(m/2),q=new Float64Array(n);for(let M=0;M<n;M++)q[M]=.5-.5*Math.cos(2*Math.PI*M/(n-1));const D=d/m,C=2048,P=Math.ceil(d/60)+2,E=Math.floor(d/420),u=new Float64Array(P+2),G=new Float32Array(512);function _(M){let o=0;for(let t=0;t<n;t++){let p=0;const N=t*c;for(let y=0;y<r;y++)p+=e[y]*M[N+y];h[t]=p,o+=p}o/=n;let F=0;for(let t=0;t<n;t++)h[t]-=o;for(let t=n-C;t<n;t++)F+=h[t]*h[t];const L=Math.sqrt(F/C),T=n-C;for(let t=0;t<=P+1;t++){let p=0,N=0;for(let y=T,x=n-t;y<x;y++){const z=h[y],J=h[y+t];p+=z*J,N+=z*z+J*J}u[t]=N>0?2*p/N:0}let g=1;for(;g<=P&&u[g]>0;)g++;let s=0;const b=[];for(g=Math.max(g,E);g<=P;g++)u[g]>u[g-1]&&u[g]>=u[g+1]&&u[g]>.3&&(b.push(g),u[g]>s&&(s=u[g]));let I=0,H=0;for(const t of b)if(u[t]>=.9*s){const p=u[t-1],N=u[t],y=u[t+1],x=p-2*N+y,z=x!==0?.5*(p-y)/x:0;I=d/(t+z),H=N;break}for(let t=0;t<n;t++)A[t]=h[t]*q[t],w[t]=0;for(let t=n;t<m;t++)A[t]=0,w[t]=0;fftInPlace(A,w);const K=4/n;for(let t=0;t<m/2;t++)f[t]=Math.sqrt(A[t]*A[t]+w[t]*w[t])*K;const R=Math.floor(60/D),W=Math.min(m/2-2,Math.ceil(1500/D));let S=0,X=0;for(let t=R;t<=W;t++)f[t]>S&&(S=f[t]);const Z=Math.max(1,Math.floor((W-R)/512));for(let t=R;t<=W&&X<512;t+=Z)G[X++]=f[t];const U=Array.prototype.slice.call(G,0,X).sort((t,p)=>t-p)[X>>1]||1e-12,$=Math.max(.04*S,5*U),B=[];for(let t=R+1;t<W;t++)if(f[t]>$&&f[t]>f[t-1]&&f[t]>=f[t+1]){const p=Math.log(f[t-1]+1e-20),N=Math.log(f[t]),y=Math.log(f[t+1]+1e-20),x=p-2*N+y,z=x!==0?.5*(p-y)/x:0;B.push({f:(t+z)*D,mag:f[t]})}const V=S/U;let Q=0;for(const t of B)t.mag>Q&&(Q=t.mag);const Y=L>8e-4&&V>12&&B.length>0&&Q>=.5*S;let j=!1;if(I>0&&H>.5){for(let t=0;t<2;t++){let p=0,N=0;for(let y=1;y<=3;y++){let x=null;for(const z of B)Math.abs(cents(z.f,y*I))<45&&(!x||z.mag>x.mag)&&(x=z);x&&(p+=x.mag,N+=x.mag*x.f/y)}p>0&&(I=N/p)}j=H>.6;for(const t of B){if(t.mag<.12*S)continue;const p=Math.max(1,Math.round(t.f/I));if(Math.abs(cents(t.f,p*I))>35){j=!1;break}}}let O=[];if(Y)if(j)O=[{f:I,mag:S}];else for(const t of B){if(t.f<70||t.f>1e3||t.mag<.06*S)continue;let p=!1;for(const N of O){const y=Math.round(t.f/N.f),x=Math.abs(cents(t.f,y*N.f));if(y>=2&&(x<7&&t.mag<1.2*N.mag||x<20&&t.mag<.3*N.mag)){p=!0;break}}if(p||O.push({f:t.f,mag:t.mag}),O.length>=8)break}return{rms:L,f0:I,clarity:H,mono:j,active:Y,peaks:B,pitches:O,mag:f,binHz:D,fs:d,maxMag:S,prominence:V}}return{need:k,analyze:_,binHz:D,fs:d}}function beatFromEnvelope(a,c){const r=Math.round(585)+1,e=new Float32Array(r),l={hz:0,depth:0,spec:e,fmin:.3,df:.02};let i=Math.min(a.length,Math.round(5*c)),k=a.length-i;for(let o=a.length-1;o>k+3;o--)if(a[o]>4*a[o-3]+1e-9){k=o+Math.round(.12*c);break}if(i=a.length-k,i<1.5*c)return l;let h=0,A=0,w=0,f=0,q=0;for(let o=0;o<i;o++){const F=Math.log(a[k+o]+1e-12);h+=o,A+=F,w+=o*o,f+=o*F,q+=a[k+o]}if(q/i<1e-6)return l;const D=(i*f-h*A)/(i*w-h*h),C=(A-D*h)/i,P=new Float64Array(i);let E=0,u=0;for(let o=0;o<i;o++)P[o]=a[k+o]/Math.exp(C+D*o)-1,u+=P[o];u/=i;for(let o=0;o<i;o++){const F=.5-.5*Math.cos(2*Math.PI*o/(i-1));P[o]=(P[o]-u)*F,E+=F}let G=0;for(let o=0;o<r;o++){const F=2*Math.PI*(.3+o*.02)/c,L=Math.cos(F),T=Math.sin(F);let g=1,s=0,b=0,I=0;for(let H=0;H<i;H++){b+=P[H]*g,I+=P[H]*s;const K=g*L-s*T;s=g*T+s*L,g=K}e[o]=2*Math.sqrt(b*b+I*I)/E,e[o]>G&&(G=e[o])}const M=Array.prototype.slice.call(e).sort((o,F)=>o-F)[r>>1];if(G<.15||G<4*M)return l;for(let o=1;o<r-1;o++)if(e[o]>=.6*G&&e[o]>e[o-1]&&e[o]>=e[o+1]){const F=e[o-1]-2*e[o]+e[o+1],L=F!==0?.5*(e[o-1]-e[o+1])/F:0;l.hz=.3+(o+L)*.02,l.depth=e[o];break}return l}function createClinkDetector(a){const d=new Float64Array(2048),n=new Float64Array(2048),m=new Float64Array(2048),r=new Float32Array(2048/2);for(let E=0;E<2048;E++)m[E]=.5-.5*Math.cos(2*Math.PI*E/2047);const e=a/2048,l=Math.ceil(60/e),i=Math.floor(1500/e),k=Math.ceil(1800/e),h=Math.min(2048/2-2,Math.floor(12e3/e));let A=-9,w=0,f=-1e9,q=0,D=-1e9,C=1e-9;function P(E,u){const G=E.length-2048;for(let s=0;s<2048;s++)d[s]=E[G+s]*m[s],n[s]=0;fftInPlace(d,n);let _=0,M=0,o=0,F=0;for(let s=l;s<=h;s++){const b=Math.sqrt(d[s]*d[s]+n[s]*n[s])*4/2048;r[s]=b,s<=i?_+=b*b:s>=k&&(M+=b*b,b>F&&(F=b,o=s))}const L=Array.prototype.slice.call(r,k,h+1).sort((s,b)=>s-b),T=L[L.length>>1]+1e-12;M>8*q+1e-9&&M>30*C&&(D=u),C+=.02*(Math.min(M,50*C)-C),q=.5*q+.5*M;const g=F>.002&&F>25*T&&M>.5*_;if((!g||Math.abs(o-A)>2)&&(w=u),A=g?o:-9,g&&u-w>=80&&u-D<500&&u-f>1200){f=u;const s=Math.log(r[o-1]+1e-20),b=Math.log(r[o]),I=Math.log(r[o+1]+1e-20),H=s-2*b+I;return(o+(H!==0?.5*(s-I)/H:0))*e}return 0}return{feed:P}}const NOTE_NAMES=["C","C#","D","D#","E","F","F#","G","G#","A","B","H"],CHORD_NAMES=["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];let REF_A4=440;function setRefA(a){REF_A4=a}function pitchClass(a){return((Math.round(12*Math.log2(a/REF_A4))+69)%12+12)%12}function detectChord(a){if(a.length<3)return null;const c=new Float64Array(12);let d=0,n=0;for(const l of a)l.mag>n&&(n=l.mag);for(const l of a){const i=Math.sqrt(l.mag/n);c[pitchClass(l.f)]+=i,d+=i}const m=pitchClass(a[0].f);let r=null;for(let l=0;l<12;l++)for(const[i,k]of[["",[0,4,7]],["m",[0,3,7]]]){const h=k.map(f=>(l+f)%12);if(!h.every(f=>c[f]>0))continue;let A=0;for(const f of h)A+=c[f];const w=A-(d-A)+(l===m?.3*d:0);(!r||w>r.score)&&(r={name:CHORD_NAMES[l]+i,root:l,tones:h,score:w})}if(!r)return null;let e=0;for(const l of r.tones)e+=c[l];return d-e<.12*d?r:null}typeof module<"u"&&(module.exports={createClinkDetector,createAnalyzer,beatFromEnvelope,detectChord,pitchClass,cents,NOTE_NAMES});
+// Signal processing: decimation, FFT, single-pitch (NSDF + harmonic refinement), multi-pitch,
+// envelope (beat) spectrum and chord matching. No dependencies.
+'use strict';
+
+function fftInPlace(re, im) {
+  const n = re.length;
+  for (let i = 1, j = 0; i < n; i++) {
+    let bit = n >> 1;
+    for (; j & bit; bit >>= 1) j ^= bit;
+    j ^= bit;
+    if (i < j) { let t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; }
+  }
+  for (let len = 2; len <= n; len <<= 1) {
+    const ang = -2 * Math.PI / len, wr = Math.cos(ang), wi = Math.sin(ang), half = len >> 1;
+    for (let i = 0; i < n; i += len) {
+      let cr = 1, ci = 0;
+      for (let k = 0; k < half; k++) {
+        const a = i + k, b = a + half;
+        const xr = re[b] * cr - im[b] * ci, xi = re[b] * ci + im[b] * cr;
+        re[b] = re[a] - xr; im[b] = im[a] - xi; re[a] += xr; im[a] += xi;
+        const t = cr * wr - ci * wi; ci = cr * wi + ci * wr; cr = t;
+      }
+    }
+  }
+}
+
+function cents(f, ref) { return 1200 * Math.log2(f / ref); }
+
+function createAnalyzer(sampleRate) {
+  const D = Math.max(1, Math.round(sampleRate / 6000));
+  const fs = sampleRate / D, N = 4096, NF = 16384, T = 12 * D + 1;
+  const h = new Float64Array(T);
+  const fc = 0.42 / D;
+  let hs = 0;
+  for (let k = 0; k < T; k++) {
+    const m = k - (T - 1) / 2;
+    const s = m === 0 ? 2 * fc : Math.sin(2 * Math.PI * fc * m) / (Math.PI * m);
+    h[k] = s * (0.54 - 0.46 * Math.cos(2 * Math.PI * k / (T - 1)));
+    hs += h[k];
+  }
+  for (let k = 0; k < T; k++) h[k] /= hs;
+  const need = N * D + T;
+  const dec = new Float64Array(N), re = new Float64Array(NF), im = new Float64Array(NF);
+  const mag = new Float32Array(NF / 2), hann = new Float64Array(N);
+  for (let i = 0; i < N; i++) hann[i] = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / (N - 1));
+  const binHz = fs / NF;
+  const W = 2048, maxLag = Math.ceil(fs / 60) + 2, minLag = Math.floor(fs / 420);
+  const nsdf = new Float64Array(maxLag + 2);
+  const medBuf = new Float32Array(512);
+
+  function analyze(x) {
+    let mean = 0;
+    for (let i = 0; i < N; i++) {
+      let acc = 0; const o = i * D;
+      for (let k = 0; k < T; k++) acc += h[k] * x[o + k];
+      dec[i] = acc; mean += acc;
+    }
+    mean /= N;
+    let pw = 0;
+    for (let i = 0; i < N; i++) { dec[i] -= mean; }
+    for (let i = N - W; i < N; i++) pw += dec[i] * dec[i];
+    const rms = Math.sqrt(pw / W);
+
+    // --- NSDF (McLeod) on the newest W samples
+    const s0 = N - W;
+    for (let tau = 0; tau <= maxLag + 1; tau++) {
+      let acf = 0, m = 0;
+      for (let i = s0, e = N - tau; i < e; i++) { const a = dec[i], b = dec[i + tau]; acf += a * b; m += a * a + b * b; }
+      nsdf[tau] = m > 0 ? 2 * acf / m : 0;
+    }
+    let t = 1;
+    while (t <= maxLag && nsdf[t] > 0) t++;
+    let best = 0;
+    const cand = [];
+    for (t = Math.max(t, minLag); t <= maxLag; t++) {
+      if (nsdf[t] > nsdf[t - 1] && nsdf[t] >= nsdf[t + 1] && nsdf[t] > 0.3) { cand.push(t); if (nsdf[t] > best) best = nsdf[t]; }
+    }
+    let f0 = 0, clarity = 0;
+    for (const c of cand) {
+      if (nsdf[c] >= 0.9 * best) {
+        const a = nsdf[c - 1], b = nsdf[c], d = nsdf[c + 1], den = a - 2 * b + d;
+        const off = den !== 0 ? 0.5 * (a - d) / den : 0;
+        f0 = fs / (c + off); clarity = b;
+        break;
+      }
+    }
+
+    // --- Zero-padded Hann spectrum
+    for (let i = 0; i < N; i++) { re[i] = dec[i] * hann[i]; im[i] = 0; }
+    for (let i = N; i < NF; i++) { re[i] = 0; im[i] = 0; }
+    fftInPlace(re, im);
+    const sc = 4 / N;
+    for (let k = 0; k < NF / 2; k++) mag[k] = Math.sqrt(re[k] * re[k] + im[k] * im[k]) * sc;
+    const k0 = Math.floor(60 / binHz), k1 = Math.min(NF / 2 - 2, Math.ceil(1500 / binHz));
+    let maxMag = 0, mi = 0;
+    for (let k = k0; k <= k1; k++) { if (mag[k] > maxMag) maxMag = mag[k]; }
+    const step = Math.max(1, Math.floor((k1 - k0) / 512));
+    for (let k = k0; k <= k1 && mi < 512; k += step) medBuf[mi++] = mag[k];
+    const med = Array.prototype.slice.call(medBuf, 0, mi).sort((a, b) => a - b)[mi >> 1] || 1e-12;
+    const thr = Math.max(0.04 * maxMag, 5 * med);
+    const peaks = [];
+    for (let k = k0 + 1; k < k1; k++) {
+      if (mag[k] > thr && mag[k] > mag[k - 1] && mag[k] >= mag[k + 1]) {
+        const a = Math.log(mag[k - 1] + 1e-20), b = Math.log(mag[k]), d = Math.log(mag[k + 1] + 1e-20);
+        const den = a - 2 * b + d, off = den !== 0 ? 0.5 * (a - d) / den : 0;
+        peaks.push({ f: (k + off) * binHz, mag: mag[k] });
+      }
+    }
+    const prominence = maxMag / med;
+    let maxPeak = 0;
+    for (const p of peaks) if (p.mag > maxPeak) maxPeak = p.mag;
+    // maxPeak test: a click or onset gives a sloping skirt with ripples, not real spectral lines
+    const active = rms > 0.0008 && prominence > 12 && peaks.length > 0 && maxPeak >= 0.5 * maxMag;
+
+    // --- refine single pitch with the first harmonics of the spectrum
+    let mono = false;
+    if (f0 > 0 && clarity > 0.5) {
+      for (let pass = 0; pass < 2; pass++) {
+        let sw = 0, sf = 0;
+        for (let hh = 1; hh <= 3; hh++) {
+          let bp = null;
+          for (const p of peaks) if (Math.abs(cents(p.f, hh * f0)) < 45 && (!bp || p.mag > bp.mag)) bp = p;
+          if (bp) { sw += bp.mag; sf += bp.mag * bp.f / hh; }
+        }
+        if (sw > 0) f0 = sf / sw;
+      }
+      mono = clarity > 0.6;
+      for (const p of peaks) {
+        if (p.mag < 0.12 * maxMag) continue;
+        const hh = Math.max(1, Math.round(p.f / f0));
+        if (Math.abs(cents(p.f, hh * f0)) > 35) { mono = false; break; }
+      }
+    }
+
+    // --- multi pitch: peaks that are not explained as harmonics of a lower accepted pitch
+    let pitches = [];
+    if (active) {
+      if (mono) pitches = [{ f: f0, mag: maxMag }];
+      else {
+        for (const p of peaks) {
+          if (p.f < 70 || p.f > 1000 || p.mag < 0.06 * maxMag) continue;
+          let harm = false;
+          for (const q of pitches) {
+            const hh = Math.round(p.f / q.f);
+            const dc = Math.abs(cents(p.f, hh * q.f));
+            if (hh >= 2 && ((dc < 7 && p.mag < 1.2 * q.mag) || (dc < 20 && p.mag < 0.3 * q.mag))) { harm = true; break; }
+          }
+          if (!harm) pitches.push({ f: p.f, mag: p.mag });
+          if (pitches.length >= 8) break;
+        }
+      }
+    }
+    return { rms, f0, clarity, mono, active, peaks, pitches, mag, binHz, fs, maxMag, prominence };
+  }
+  return { need, analyze, binHz, fs };
+}
+
+// Envelope spectrum: env = short-time power sampled at `rate` Hz (newest last).
+// Returns beat frequency (0 when none) and the modulation-depth spectrum for display.
+function beatFromEnvelope(env, rate) {
+  const FMIN = 0.3, FMAX = 12, DF = 0.02, NFQ = Math.round((FMAX - FMIN) / DF) + 1;
+  const spec = new Float32Array(NFQ);
+  const out = { hz: 0, depth: 0, spec, fmin: FMIN, df: DF };
+  let n = Math.min(env.length, Math.round(5 * rate));
+  let start = env.length - n;
+  for (let i = env.length - 1; i > start + 3; i--) {
+    if (env[i] > 4 * env[i - 3] + 1e-9) { start = i + Math.round(0.12 * rate); break; }
+  }
+  n = env.length - start;
+  if (n < 1.5 * rate) return out;
+  let sx = 0, sy = 0, sxx = 0, sxy = 0, mp = 0;
+  for (let i = 0; i < n; i++) {
+    const y = Math.log(env[start + i] + 1e-12);
+    sx += i; sy += y; sxx += i * i; sxy += i * y; mp += env[start + i];
+  }
+  if (mp / n < 1e-6) return out;
+  const b = (n * sxy - sx * sy) / (n * sxx - sx * sx), a = (sy - b * sx) / n;
+  const r = new Float64Array(n);
+  let ws = 0, rm = 0;
+  for (let i = 0; i < n; i++) { r[i] = env[start + i] / Math.exp(a + b * i) - 1; rm += r[i]; }
+  rm /= n;
+  for (let i = 0; i < n; i++) {
+    const w = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / (n - 1));
+    r[i] = (r[i] - rm) * w; ws += w;
+  }
+  let mx = 0;
+  for (let q = 0; q < NFQ; q++) {
+    const w0 = 2 * Math.PI * (FMIN + q * DF) / rate;
+    const c = Math.cos(w0), s = Math.sin(w0);
+    let cr = 1, ci = 0, ar = 0, ai = 0;
+    for (let i = 0; i < n; i++) {
+      ar += r[i] * cr; ai += r[i] * ci;
+      const tt = cr * c - ci * s; ci = cr * s + ci * c; cr = tt;
+    }
+    spec[q] = 2 * Math.sqrt(ar * ar + ai * ai) / ws;
+    if (spec[q] > mx) mx = spec[q];
+  }
+  const sorted = Array.prototype.slice.call(spec).sort((p, q) => p - q);
+  const med = sorted[NFQ >> 1];
+  if (mx < 0.15 || mx < 4 * med) return out;
+  for (let q = 1; q < NFQ - 1; q++) {
+    if (spec[q] >= 0.6 * mx && spec[q] > spec[q - 1] && spec[q] >= spec[q + 1]) {
+      const den = spec[q - 1] - 2 * spec[q] + spec[q + 1];
+      const off = den !== 0 ? 0.5 * (spec[q - 1] - spec[q + 1]) / den : 0;
+      out.hz = FMIN + (q + off) * DF; out.depth = spec[q];
+      break;
+    }
+  }
+  return out;
+}
+
+// Glass clink detector on the full-rate signal: a sudden, narrow, ringing line above the guitar band.
+// feed(x, timeMs) takes the newest samples (length >= 2048) and returns the ring frequency in Hz when a clink is confirmed, else 0.
+function createClinkDetector(sampleRate) {
+  const N = 2048, re = new Float64Array(N), im = new Float64Array(N), hann = new Float64Array(N), mg = new Float32Array(N / 2);
+  for (let i = 0; i < N; i++) hann[i] = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / (N - 1));
+  const bw = sampleRate / N, kLo0 = Math.ceil(60 / bw), kLo1 = Math.floor(1500 / bw);
+  const kHi0 = Math.ceil(1800 / bw), kHi1 = Math.min(N / 2 - 2, Math.floor(12000 / bw));
+  let lastK = -9, runStart = 0, lastFire = -1e9, prevHigh = 0, onsetT = -1e9, quiet = 1e-9;
+  function feed(x, t) {
+    const o = x.length - N;
+    for (let i = 0; i < N; i++) { re[i] = x[o + i] * hann[i]; im[i] = 0; }
+    fftInPlace(re, im);
+    let low = 0, high = 0, pk = 0, pm = 0;
+    for (let k = kLo0; k <= kHi1; k++) {
+      const m = Math.sqrt(re[k] * re[k] + im[k] * im[k]) * 4 / N; mg[k] = m;
+      if (k <= kLo1) low += m * m;
+      else if (k >= kHi0) { high += m * m; if (m > pm) { pm = m; pk = k; } }
+    }
+    const sorted = Array.prototype.slice.call(mg, kHi0, kHi1 + 1).sort((a, b) => a - b);
+    const med = sorted[sorted.length >> 1] + 1e-12;
+    if (high > 8 * prevHigh + 1e-9 && high > 30 * quiet) onsetT = t;   // sharp attack in the high band
+    quiet += 0.02 * (Math.min(high, 50 * quiet) - quiet);
+    prevHigh = 0.5 * prevHigh + 0.5 * high;
+    const ringing = pm > 0.002 && pm > 25 * med && high > 0.5 * low;
+    if (!ringing || Math.abs(pk - lastK) > 2) runStart = t;
+    lastK = ringing ? pk : -9;
+    if (ringing && t - runStart >= 80 && t - onsetT < 500 && t - lastFire > 1200) {
+      lastFire = t;
+      const a = Math.log(mg[pk - 1] + 1e-20), b = Math.log(mg[pk]), d = Math.log(mg[pk + 1] + 1e-20), den = a - 2 * b + d;
+      return (pk + (den !== 0 ? 0.5 * (a - d) / den : 0)) * bw;
+    }
+    return 0;
+  }
+  return { feed };
+}
+
+const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'B', 'H']; // Finnish: B = Bb, H = B
+const CHORD_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+let REF_A4 = 440;
+function setRefA(hz) { REF_A4 = hz; }
+function pitchClass(f) { return ((Math.round(12 * Math.log2(f / REF_A4)) + 69) % 12 + 12) % 12; }
+
+// pitches: [{f, mag}] sorted by frequency. Returns {name, root, tones:[pc,pc,pc]} or null.
+function detectChord(pitches) {
+  if (pitches.length < 3) return null;
+  const chroma = new Float64Array(12);
+  let total = 0, mx = 0;
+  for (const p of pitches) if (p.mag > mx) mx = p.mag;
+  for (const p of pitches) { const w = Math.sqrt(p.mag / mx); chroma[pitchClass(p.f)] += w; total += w; }
+  const lowPc = pitchClass(pitches[0].f);
+  let best = null;
+  for (let root = 0; root < 12; root++) {
+    for (const [suffix, iv] of [['', [0, 4, 7]], ['m', [0, 3, 7]]]) {
+      const tones = iv.map(v => (root + v) % 12);
+      if (!tones.every(t => chroma[t] > 0)) continue;
+      let inS = 0;
+      for (const t of tones) inS += chroma[t];
+      const score = inS - (total - inS) + (root === lowPc ? 0.3 * total : 0);
+      if (!best || score > best.score) best = { name: CHORD_NAMES[root] + suffix, root, tones, score };
+    }
+  }
+  if (!best) return null;
+  let inW = 0;
+  for (const t of best.tones) inW += chroma[t];
+  return (total - inW) < 0.12 * total ? best : null;
+}
+
+if (typeof module !== 'undefined') module.exports = { createClinkDetector, createAnalyzer, beatFromEnvelope, detectChord, pitchClass, cents, NOTE_NAMES };

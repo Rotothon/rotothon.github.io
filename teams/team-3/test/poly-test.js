@@ -1,10 +1,226 @@
-"use strict";const fs=require("fs"),path=require("path"),ROOT=path.join(__dirname,".."),AUDIO=path.join(ROOT,"test-audio");let usingRealDsp=!1;if(fs.existsSync(path.join(ROOT,"dsp.js"))){const n=require(path.join(ROOT,"dsp.js"));n&&typeof n.fft=="function"&&(globalThis.DSP=n,usingRealDsp=!0)}usingRealDsp||(globalThis.DSP={fft(n,t){const s=n.length;for(let o=1,e=0;o<s;o++){let a=s>>1;for(;e&a;a>>=1)e^=a;if(e^=a,o<e){let r=n[o];n[o]=n[e],n[e]=r,r=t[o],t[o]=t[e],t[e]=r}}for(let o=2;o<=s;o<<=1){const e=-2*Math.PI/o,a=Math.cos(e),r=Math.sin(e);for(let c=0;c<s;c+=o){let i=1,l=0;for(let u=0;u<o/2;u++){const d=c+u,h=d+o/2,g=n[h]*i-t[h]*l,m=n[h]*l+t[h]*i;n[h]=n[d]-g,t[h]=t[d]-m,n[d]+=g,t[d]+=m;const f=i*a-l*r;l=i*r+l*a,i=f}}}}});const{STRINGS}=require(path.join(ROOT,"tuning.js")),POLY=require(path.join(ROOT,"poly.js"));let fails=0;function check(n,t){console.log((n?"  ok   ":"  FAIL ")+t),n||fails++}function readWav(n){const t=fs.readFileSync(n);let s=12,o=null,e=null;for(;s+8<=t.length;){const i=t.toString("ascii",s,s+4),l=t.readUInt32LE(s+4);i==="fmt "&&(o={format:t.readUInt16LE(s+8),ch:t.readUInt16LE(s+10),sr:t.readUInt32LE(s+12),bits:t.readUInt16LE(s+22)}),i==="data"&&(e={off:s+8,size:Math.min(l,t.length-s-8)}),s+=8+l+(l&1)}const a=o.bits/8,r=Math.floor(e.size/(a*o.ch)),c=new Float32Array(r);for(let i=0;i<r;i++){const l=e.off+i*a*o.ch;o.format===3?c[i]=t.readFloatLE(l):o.bits===16?c[i]=t.readInt16LE(l)/32768:o.bits===24?c[i]=t.readIntLE(l,3)/8388608:o.bits===32&&(c[i]=t.readInt32LE(l)/2147483648)}return{sr:o.sr,x:c}}let seed=12345;function rnd(){return seed=seed*1664525+1013904223>>>0,seed/4294967296}function addTone(n,t,s,o,e,a={}){const r=a.nh||8,c=a.B!=null?a.B:5e-5,i=a.fundGain!=null?a.fundGain:1;for(let l=1;l<=r;l++){const u=l*o*Math.sqrt(1+c*l*l);if(u>t/2-100)break;let d=e/l*(l===1?i:1);const h=2.5/(1+.3*l),g=rnd()*2*Math.PI,m=2*Math.PI*u/t;for(let f=s;f<n.length;f++){const b=(f-s)/t;n[f]+=d*Math.exp(-b/h)*Math.min(1,b*200)*Math.sin(m*(f-s)+g)}}}function addNoise(n,t){for(let s=0;s<n.length;s++)n[s]+=t*(rnd()*2-1)}function midiHz(n){return 440*Math.pow(2,(n-69)/12)}function windowEnd(n,t,s,o){const e=Math.min(n.length,Math.round(s*t)),a=Math.max(0,e-Math.round(o*t));return n.subarray(a,e)}function fmtStrum(n){return n.map(t=>`${t.name}:${t.cents==null?"--":(t.cents>=0?"+":"")+t.cents.toFixed(1)}`).join(" ")}console.log(`DSP: ${usingRealDsp?"dsp.js":"test fallback FFT"}`),console.log(`
-[strum_D3+25_E4-15.wav]`);{const{sr:n,x:t}=readWav(path.join(AUDIO,"strum_D3+25_E4-15.wav")),s={E2:0,A2:0,D3:25,G3:0,B3:0,E4:-15};for(const o of[.5,1,1.5,2,t.length/n]){const e=POLY.analyzeStrum(windowEnd(t,n,o,1.4),n),a=Math.max(...e.map(r=>r.cents==null?99:Math.abs(r.cents-s[r.name])));check(a<3,`end ${o.toFixed(2)} s: ${fmtStrum(e)}  max err ${a.toFixed(1)} c`)}}console.log(`
-[chord_G.wav]`);{const{sr:n,x:t}=readWav(path.join(AUDIO,"chord_G.wav"));for(const s of[.5,1,2,t.length/n]){const o=POLY.detectChord(windowEnd(t,n,s,1.4),n);check(o&&o.name==="G",`end ${s.toFixed(2)} s: ${o?o.name+" "+o.notes.join(",")+" score "+o.score.toFixed(2)+" hzs "+o.hzs.map(e=>e.toFixed(1)).join(","):"null"}`)}}console.log(`
-[beat files]`);{const{sr:n,x:t}=readWav(path.join(AUDIO,"beat_A2_1Hz.wav"));for(const[s,o]of[[t.length/n,4],[t.length/n,3],[3.5,3]]){const e=POLY.analyzeBeat(windowEnd(t,n,s,o),n);check(e.hz!=null&&Math.abs(e.hz-1)<.1,`beat_A2_1Hz end ${s.toFixed(1)} len ${o}: hz ${e.hz&&e.hz.toFixed(3)} strength ${e.strength.toFixed(2)}`)}for(const s of["A2_+0c.wav","D3_+0c.wav","E2_-40c.wav","E2_weakfund_+0c.wav"]){const o=readWav(path.join(AUDIO,s)),e=POLY.detectChord(windowEnd(o.x,o.sr,1.5,1.4),o.sr);check(e===null,`${s}: detectChord on a single string -> ${e?e.name:"null"}`);const a=POLY.analyzeBeat(windowEnd(o.x,o.sr,o.x.length/o.sr,4),o.sr);check(a.hz==null||a.strength<.2,`${s}: hz ${a.hz&&a.hz.toFixed(2)} strength ${a.strength.toFixed(2)}`)}}console.log(`
-[synthetic chords]`);const VOICINGS={Em:["E2","B2","E3","G3","B3","E4"],G:["G2","B2","D3","G3","B3","G4"],D:["D3","A3","D4","F#4"],C:["C3","E3","G3","C4","E4"],A:["A2","E3","A3","C#4","E4"],Am:["A2","E3","A3","C4","E4"],E:["E2","B2","E3","G#3","B3","E4"]},PCN={C:0,"C#":1,D:2,"D#":3,E:4,F:5,"F#":6,G:7,"G#":8,A:9,"A#":10,B:11};function noteMidi(n){const t=n.match(/^([A-G]#?)(\d)$/);return 12*(+t[2]+1)+PCN[t[1]]}const SR=48e3;for(const[n,t]of Object.entries(VOICINGS))for(const s of[!1,!0]){const o=new Float32Array(Math.round(2.6*SR)),e=Math.round(.5*SR);t.forEach((r,c)=>addTone(o,SR,e+c*240,midiHz(noteMidi(r))*Math.pow(2,(rnd()-.5)*40/1200),.12,{fundGain:s&&c===0?.2:1})),addNoise(o,.002);const a=[];for(const r of[.3,.8,1.5]){const c=POLY.detectChord(windowEnd(o,SR,.5+r,1.4),SR);a.push(c?c.name:"null")}check(a.every(r=>r===n),`${n}${s?" (weak bass fund.)":""}: ${a.join(" / ")}  (0.3/0.8/1.5 s)`)}console.log(`
-[synthetic strums, random detune +-50 c]`);let worst=0;const errs={.3:[],.8:[],1.5:[]};for(let n=0;n<30;n++){const t=new Float32Array(Math.round(2.6*SR)),s=Math.round(.5*SR),o=STRINGS.map(()=>(rnd()*2-1)*50);STRINGS.forEach((e,a)=>addTone(t,SR,s+a*300,e.hz*Math.pow(2,o[a]/1200),.1*(.6+.8*rnd()),{fundGain:a===0&&n%3===0?.15:1,B:3e-5+6e-5*rnd()})),addNoise(t,.002);for(const e of[.3,.8,1.5]){const a=POLY.analyzeStrum(windowEnd(t,SR,.5+e,1.4),SR),r=Math.max(...a.map((c,i)=>c.cents==null?99:Math.abs(c.cents-o[i])));errs[e].push(r),e>=.8&&(worst=Math.max(worst,r)),r>3&&console.log(`    trial ${n} @${e}s err ${r.toFixed(1)}  det ${o.map(c=>c.toFixed(0)).join(",")}  got ${fmtStrum(a)}`)}}for(const n of Object.keys(errs)){const t=errs[n].slice().sort((s,o)=>s-o);console.log(`  window ${n} s after onset: median max-err ${t[t.length>>1].toFixed(2)} c, worst ${t[t.length-1].toFixed(2)} c`)}check(worst<3,`strum worst error at >=0.8 s: ${worst.toFixed(2)} c`);{const n=new Float32Array(Math.round(1.4*SR));addNoise(n,.002);const t=POLY.analyzeStrum(n,SR);check(t.every(e=>!e.present),`noise only: no string present (${fmtStrum(t)})`),check(POLY.detectChord(n,SR)===null,"noise only: detectChord null");const s=new Float32Array(Math.round(2*SR));STRINGS.forEach((e,a)=>{e.name!=="G3"&&addTone(s,SR,0,e.hz,.1)}),addNoise(s,.002);const o=POLY.analyzeStrum(s.subarray(Math.round(.6*SR)),SR);console.log(`  missing G3: ${o.map(e=>e.name+(e.present?"":"(absent)")+" lvl "+e.level.toFixed(2)).join(", ")}`)}console.log(`
-[synthetic beats]`);for(const[n,t]of[[110,1],[110,.5],[146.83,2.5],[196,4],[82.41,.7]]){const s=new Float32Array(Math.round(4.5*SR));addTone(s,SR,0,n,.15),addTone(s,SR,0,n+t,.12),addNoise(s,.002);const o=POLY.analyzeBeat(s.subarray(Math.round(.5*SR)),SR);check(o.hz!=null&&Math.abs(o.hz-t)<.1,`${n} + ${t} Hz: hz ${o.hz&&o.hz.toFixed(3)} strength ${o.strength.toFixed(2)}`)}{const n=new Float32Array(Math.round(4.5*SR));addTone(n,SR,0,110,.2),addNoise(n,.002);const t=POLY.analyzeBeat(n.subarray(Math.round(.5*SR)),SR);check(t.hz==null||t.strength<.2,`single synthetic 110 Hz: hz ${t.hz} strength ${t.strength.toFixed(2)}`)}console.log(`
-[timing]`);{const n=new Float32Array(Math.round(5*SR));addTone(n,SR,0,110,.2),addTone(n,SR,0,111,.2);const t=n.subarray(0,Math.round(1.4*SR));for(const[s,o,e]of[["analyzeStrum",POLY.analyzeStrum,t],["detectChord",POLY.detectChord,t],["analyzeBeat",POLY.analyzeBeat,n]]){for(let c=0;c<3;c++)o(e,SR);const a=process.hrtime.bigint(),r=20;for(let c=0;c<r;c++)o(e,SR);console.log(`  ${s}: ${(Number(process.hrtime.bigint()-a)/1e6/r).toFixed(2)} ms/call (input ${(e.length/SR).toFixed(1)} s)`)}}console.log(fails?`
-${fails} FAILED`:`
-ALL PASSED`),process.exit(fails?1:0);
+// Node tests for poly.js: node test/poly-test.js
+'use strict';
+const fs = require('fs');
+const path = require('path');
+
+const ROOT = path.join(__dirname, '..');
+const AUDIO = path.join(ROOT, 'test-audio');
+
+// Use the real dsp.js if it exists, otherwise a tiny private radix-2 FFT for the tests.
+let usingRealDsp = false;
+if (fs.existsSync(path.join(ROOT, 'dsp.js'))) {
+  const d = require(path.join(ROOT, 'dsp.js'));
+  if (d && typeof d.fft === 'function') { globalThis.DSP = d; usingRealDsp = true; }
+}
+if (!usingRealDsp) {
+  globalThis.DSP = {
+    fft(re, im) {
+      const n = re.length;
+      for (let i = 1, j = 0; i < n; i++) {
+        let bit = n >> 1;
+        for (; j & bit; bit >>= 1) j ^= bit;
+        j ^= bit;
+        if (i < j) { let t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; }
+      }
+      for (let len = 2; len <= n; len <<= 1) {
+        const ang = -2 * Math.PI / len, wr = Math.cos(ang), wi = Math.sin(ang);
+        for (let i = 0; i < n; i += len) {
+          let cr = 1, ci = 0;
+          for (let k = 0; k < len / 2; k++) {
+            const a = i + k, b = a + len / 2;
+            const xr = re[b] * cr - im[b] * ci, xi = re[b] * ci + im[b] * cr;
+            re[b] = re[a] - xr; im[b] = im[a] - xi; re[a] += xr; im[a] += xi;
+            const t = cr * wr - ci * wi; ci = cr * wi + ci * wr; cr = t;
+          }
+        }
+      }
+    },
+  };
+}
+const { STRINGS } = require(path.join(ROOT, 'tuning.js'));
+const POLY = require(path.join(ROOT, 'poly.js'));
+
+let fails = 0;
+function check(cond, msg) { console.log((cond ? '  ok   ' : '  FAIL ') + msg); if (!cond) fails++; }
+
+function readWav(file) {
+  const b = fs.readFileSync(file);
+  let p = 12, fmt = null, data = null;
+  while (p + 8 <= b.length) {
+    const id = b.toString('ascii', p, p + 4), size = b.readUInt32LE(p + 4);
+    if (id === 'fmt ') fmt = { format: b.readUInt16LE(p + 8), ch: b.readUInt16LE(p + 10), sr: b.readUInt32LE(p + 12), bits: b.readUInt16LE(p + 22) };
+    if (id === 'data') data = { off: p + 8, size: Math.min(size, b.length - p - 8) };
+    p += 8 + size + (size & 1);
+  }
+  const bps = fmt.bits / 8, frames = Math.floor(data.size / (bps * fmt.ch));
+  const out = new Float32Array(frames);
+  for (let i = 0; i < frames; i++) {
+    const o = data.off + i * bps * fmt.ch;
+    if (fmt.format === 3) out[i] = b.readFloatLE(o);
+    else if (fmt.bits === 16) out[i] = b.readInt16LE(o) / 32768;
+    else if (fmt.bits === 24) out[i] = (b.readIntLE(o, 3)) / 8388608;
+    else if (fmt.bits === 32) out[i] = b.readInt32LE(o) / 2147483648;
+  }
+  return { sr: fmt.sr, x: out };
+}
+
+// Deterministic PRNG.
+let seed = 12345;
+function rnd() { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }
+
+// Decaying harmonic tone with slight inharmonicity, added into buf from sample `at`.
+function addTone(buf, sr, at, f0, amp, opts = {}) {
+  const nh = opts.nh || 8, B = opts.B != null ? opts.B : 5e-5, fundGain = opts.fundGain != null ? opts.fundGain : 1;
+  for (let k = 1; k <= nh; k++) {
+    const fk = k * f0 * Math.sqrt(1 + B * k * k);
+    if (fk > sr / 2 - 100) break;
+    let a = amp / k * (k === 1 ? fundGain : 1);
+    const tau = 2.5 / (1 + 0.3 * k), ph = rnd() * 2 * Math.PI, w = 2 * Math.PI * fk / sr;
+    for (let i = at; i < buf.length; i++) {
+      const t = (i - at) / sr;
+      buf[i] += a * Math.exp(-t / tau) * Math.min(1, t * 200) * Math.sin(w * (i - at) + ph);
+    }
+  }
+}
+function addNoise(buf, level) { for (let i = 0; i < buf.length; i++) buf[i] += level * (rnd() * 2 - 1); }
+function midiHz(m) { return 440 * Math.pow(2, (m - 69) / 12); }
+function windowEnd(x, sr, endSec, lenSec) {
+  const e = Math.min(x.length, Math.round(endSec * sr)), s = Math.max(0, e - Math.round(lenSec * sr));
+  return x.subarray(s, e);
+}
+function fmtStrum(r) {
+  return r.map(s => `${s.name}:${s.cents == null ? '--' : (s.cents >= 0 ? '+' : '') + s.cents.toFixed(1)}`).join(' ');
+}
+
+// ------------------------------------------------------------ real files
+console.log(`DSP: ${usingRealDsp ? 'dsp.js' : 'test fallback FFT'}`);
+console.log('\n[strum_D3+25_E4-15.wav]');
+{
+  const { sr, x } = readWav(path.join(AUDIO, 'strum_D3+25_E4-15.wav'));
+  const expect = { E2: 0, A2: 0, D3: 25, G3: 0, B3: 0, E4: -15 };
+  for (const endS of [0.5, 1.0, 1.5, 2.0, x.length / sr]) {
+    const r = POLY.analyzeStrum(windowEnd(x, sr, endS, 1.4), sr);
+    const err = Math.max(...r.map(s => s.cents == null ? 99 : Math.abs(s.cents - expect[s.name])));
+    check(err < 3, `end ${endS.toFixed(2)} s: ${fmtStrum(r)}  max err ${err.toFixed(1)} c`);
+  }
+}
+console.log('\n[chord_G.wav]');
+{
+  const { sr, x } = readWav(path.join(AUDIO, 'chord_G.wav'));
+  for (const endS of [0.5, 1.0, 2.0, x.length / sr]) {
+    const c = POLY.detectChord(windowEnd(x, sr, endS, 1.4), sr);
+    check(c && c.name === 'G', `end ${endS.toFixed(2)} s: ${c ? c.name + ' ' + c.notes.join(',') + ' score ' + c.score.toFixed(2) + ' hzs ' + c.hzs.map(h => h.toFixed(1)).join(',') : 'null'}`);
+  }
+}
+console.log('\n[beat files]');
+{
+  const { sr, x } = readWav(path.join(AUDIO, 'beat_A2_1Hz.wav'));
+  for (const [endS, len] of [[x.length / sr, 4], [x.length / sr, 3], [3.5, 3]]) {
+    const b = POLY.analyzeBeat(windowEnd(x, sr, endS, len), sr);
+    check(b.hz != null && Math.abs(b.hz - 1.0) < 0.1, `beat_A2_1Hz end ${endS.toFixed(1)} len ${len}: hz ${b.hz && b.hz.toFixed(3)} strength ${b.strength.toFixed(2)}`);
+  }
+  for (const f of ['A2_+0c.wav', 'D3_+0c.wav', 'E2_-40c.wav', 'E2_weakfund_+0c.wav']) {
+    const w = readWav(path.join(AUDIO, f));
+    const c = POLY.detectChord(windowEnd(w.x, w.sr, 1.5, 1.4), w.sr);
+    check(c === null, `${f}: detectChord on a single string -> ${c ? c.name : 'null'}`);
+    const b = POLY.analyzeBeat(windowEnd(w.x, w.sr, w.x.length / w.sr, 4), w.sr);
+    check(b.hz == null || b.strength < 0.2, `${f}: hz ${b.hz && b.hz.toFixed(2)} strength ${b.strength.toFixed(2)}`);
+  }
+}
+
+// ------------------------------------------------------------ synthetic chords
+console.log('\n[synthetic chords]');
+const VOICINGS = {
+  Em: ['E2', 'B2', 'E3', 'G3', 'B3', 'E4'], G: ['G2', 'B2', 'D3', 'G3', 'B3', 'G4'], D: ['D3', 'A3', 'D4', 'F#4'],
+  C: ['C3', 'E3', 'G3', 'C4', 'E4'], A: ['A2', 'E3', 'A3', 'C#4', 'E4'], Am: ['A2', 'E3', 'A3', 'C4', 'E4'],
+  E: ['E2', 'B2', 'E3', 'G#3', 'B3', 'E4'],
+};
+const PCN = { C: 0, 'C#': 1, D: 2, 'D#': 3, E: 4, F: 5, 'F#': 6, G: 7, 'G#': 8, A: 9, 'A#': 10, B: 11 };
+function noteMidi(n) { const m = n.match(/^([A-G]#?)(\d)$/); return 12 * (+m[2] + 1) + PCN[m[1]]; }
+const SR = 48000;
+for (const [name, notes] of Object.entries(VOICINGS)) {
+  for (const weakFund of [false, true]) {
+    const buf = new Float32Array(Math.round(2.6 * SR));
+    const onset = Math.round(0.5 * SR);
+    notes.forEach((n, i) => addTone(buf, SR, onset + i * 240, midiHz(noteMidi(n)) * Math.pow(2, (rnd() - 0.5) * 40 / 1200), 0.12, { fundGain: weakFund && i === 0 ? 0.2 : 1 }));
+    addNoise(buf, 0.002);
+    const got = [];
+    for (const after of [0.3, 0.8, 1.5]) {
+      const c = POLY.detectChord(windowEnd(buf, SR, 0.5 + after, 1.4), SR);
+      got.push(c ? c.name : 'null');
+    }
+    check(got.every(g => g === name), `${name}${weakFund ? ' (weak bass fund.)' : ''}: ${got.join(' / ')}  (0.3/0.8/1.5 s)`);
+  }
+}
+
+// ------------------------------------------------------------ synthetic strums
+console.log('\n[synthetic strums, random detune +-50 c]');
+let worst = 0;
+const errs = { 0.3: [], 0.8: [], 1.5: [] };
+for (let trial = 0; trial < 30; trial++) {
+  const buf = new Float32Array(Math.round(2.6 * SR));
+  const onset = Math.round(0.5 * SR);
+  const det = STRINGS.map(() => (rnd() * 2 - 1) * 50);
+  STRINGS.forEach((s, i) => addTone(buf, SR, onset + i * 300, s.hz * Math.pow(2, det[i] / 1200), 0.1 * (0.6 + 0.8 * rnd()),
+    { fundGain: i === 0 && trial % 3 === 0 ? 0.15 : 1, B: 3e-5 + 6e-5 * rnd() }));
+  addNoise(buf, 0.002);
+  for (const after of [0.3, 0.8, 1.5]) {
+    const r = POLY.analyzeStrum(windowEnd(buf, SR, 0.5 + after, 1.4), SR);
+    const e = Math.max(...r.map((s, i) => s.cents == null ? 99 : Math.abs(s.cents - det[i])));
+    errs[after].push(e);
+    if (after >= 0.8) worst = Math.max(worst, e);
+    if (e > 3) console.log(`    trial ${trial} @${after}s err ${e.toFixed(1)}  det ${det.map(d => d.toFixed(0)).join(',')}  got ${fmtStrum(r)}`);
+  }
+}
+for (const k of Object.keys(errs)) {
+  const a = errs[k].slice().sort((x, y) => x - y);
+  console.log(`  window ${k} s after onset: median max-err ${a[a.length >> 1].toFixed(2)} c, worst ${a[a.length - 1].toFixed(2)} c`);
+}
+check(worst < 3, `strum worst error at >=0.8 s: ${worst.toFixed(2)} c`);
+
+{
+  // Silence / noise only: nothing present, no chord.
+  const buf = new Float32Array(Math.round(1.4 * SR)); addNoise(buf, 0.002);
+  const r = POLY.analyzeStrum(buf, SR);
+  check(r.every(s => !s.present), `noise only: no string present (${fmtStrum(r)})`);
+  check(POLY.detectChord(buf, SR) === null, 'noise only: detectChord null');
+  // Strum with the G string missing.
+  const b2 = new Float32Array(Math.round(2 * SR));
+  STRINGS.forEach((s, i) => { if (s.name !== 'G3') addTone(b2, SR, 0, s.hz, 0.1); });
+  addNoise(b2, 0.002);
+  const r2 = POLY.analyzeStrum(b2.subarray(Math.round(0.6 * SR)), SR);
+  console.log(`  missing G3: ${r2.map(s => s.name + (s.present ? '' : '(absent)') + ' lvl ' + s.level.toFixed(2)).join(', ')}`);
+}
+
+// ------------------------------------------------------------ synthetic beats
+console.log('\n[synthetic beats]');
+for (const [f1, df] of [[110, 1], [110, 0.5], [146.83, 2.5], [196, 4], [82.41, 0.7]]) {
+  const buf = new Float32Array(Math.round(4.5 * SR));
+  addTone(buf, SR, 0, f1, 0.15); addTone(buf, SR, 0, f1 + df, 0.12);
+  addNoise(buf, 0.002);
+  const b = POLY.analyzeBeat(buf.subarray(Math.round(0.5 * SR)), SR);
+  check(b.hz != null && Math.abs(b.hz - df) < 0.1, `${f1} + ${df} Hz: hz ${b.hz && b.hz.toFixed(3)} strength ${b.strength.toFixed(2)}`);
+}
+{
+  const buf = new Float32Array(Math.round(4.5 * SR));
+  addTone(buf, SR, 0, 110, 0.2); addNoise(buf, 0.002);
+  const b = POLY.analyzeBeat(buf.subarray(Math.round(0.5 * SR)), SR);
+  check(b.hz == null || b.strength < 0.2, `single synthetic 110 Hz: hz ${b.hz} strength ${b.strength.toFixed(2)}`);
+}
+
+// ------------------------------------------------------------ timing
+console.log('\n[timing]');
+{
+  const buf = new Float32Array(Math.round(5 * SR));
+  addTone(buf, SR, 0, 110, 0.2); addTone(buf, SR, 0, 111, 0.2);
+  const strumIn = buf.subarray(0, Math.round(1.4 * SR));
+  for (const [nm, fn, inp] of [['analyzeStrum', POLY.analyzeStrum, strumIn], ['detectChord', POLY.detectChord, strumIn], ['analyzeBeat', POLY.analyzeBeat, buf]]) {
+    for (let i = 0; i < 3; i++) fn(inp, SR);
+    const t0 = process.hrtime.bigint(), N = 20;
+    for (let i = 0; i < N; i++) fn(inp, SR);
+    console.log(`  ${nm}: ${(Number(process.hrtime.bigint() - t0) / 1e6 / N).toFixed(2)} ms/call (input ${(inp.length / SR).toFixed(1)} s)`);
+  }
+}
+
+console.log(fails ? `\n${fails} FAILED` : '\nALL PASSED');
+process.exit(fails ? 1 : 0);

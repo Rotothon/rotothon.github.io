@@ -1,2 +1,97 @@
-const fs=require("fs"),path=require("path"),DSP=require("../dsp.js"),T=require("../tuning.js");function readWav(s){const n=fs.readFileSync(s).subarray(44),e=new Float32Array(n.length/2);for(let a=0;a<e.length;a++)e[a]=n.readInt16LE(2*a)/32768;return e}function prng(s){let r=s>>>0;return()=>{r=r+1831565813>>>0;let n=r;return n=Math.imul(n^n>>>15,n|1),n^=n+Math.imul(n^n>>>7,n|61),((n^n>>>14)>>>0)/4294967296}}const RATE=48e3,LEAD=RATE;function rmsOf(s,r,n){let e=0;for(let a=r;a<n;a++)e+=s[a]*s[a];return Math.sqrt(e/(n-r))}function mix(s,r,n){const e=s.length+LEAD,a=new Float32Array(e),c=new Float32Array(e),l=prng(12345);if(r==="white")for(let t=0;t<e;t++)c[t]=l()+l()+l()+l()-2;else if(r==="hum")for(let t=0;t<e;t++){const o=t/RATE;c[t]=Math.sin(2*Math.PI*50*o)+.5*Math.sin(2*Math.PI*100*o+1)+.3*Math.sin(2*Math.PI*150*o+2)+.2*(l()-.5)}else if(r==="speech"){let t=0;for(let o=0;o<e;o++){const f=o/RATE,g=160+50*Math.sin(2*Math.PI*.7*f)+25*Math.sin(2*Math.PI*2.3*f+1);t+=2*Math.PI*g/RATE;const d=Math.max(0,Math.sin(2*Math.PI*3.5*f))**2;let p=0;for(let i=1;i<=8;i++)p+=Math.sin(i*t)/i;c[o]=p*d+.1*(l()-.5)}}const h=rmsOf(s,0,Math.min(s.length,2*RATE)),u=r==="clean"?0:h/rmsOf(c,0,e)*Math.pow(10,-n/20);for(let t=0;t<e;t++)a[t]=(t>=LEAD?s[t-LEAD]:0)+u*c[t];return a}const dir=path.join(__dirname,"..","test-audio"),singles={"A2_+0c":110,"D3_+0c":146.38,"E2_-40c":T.STRINGS[0].hz*Math.pow(2,-40/1200),"E2_weakfund_+0c":T.STRINGS[0].hz},cases=[["clean",0],["white",20],["white",10],["white",3],["white",0],["hum",6],["speech",6],["speech",0]],only=process.argv[2];console.log("single string: shown% of note frames | median error | worst error (cents) | false readings in the noise-only second");for(const[s,r]of cases){let n=`${(s+(s==="clean"?"":" "+r+" dB")).padEnd(13)}`;for(const e of Object.keys(singles)){if(only&&!e.includes(only))continue;const a=mix(readWav(path.join(dir,e+".wav")),s,r),c=DSP.createAnalyzer(RATE),l=DSP.createTracker(T.STRINGS,T.IN_TUNE_CENTS),h=RATE/30,u=new Float32Array(c.inputSize),t=[];let o=0,f=0,g=null;for(let i=h;i<=a.length;i+=h){u.fill(0);const M=Math.max(0,i-c.inputSize);for(let S=M;S<i;S++)u[c.inputSize-(i-S)]=a[S];const m=l.push(c.process(u,g).hz,i/RATE);g=m?m.hz:null;const w=m&&!m.held;if(i<=LEAD){w&&f++;continue}if(i>LEAD+3.5*RATE)break;o++,w&&t.push(1200*Math.log2(m.hz/singles[e]))}const d=t.map(Math.abs).sort((i,M)=>i-M),p=t.slice().sort((i,M)=>i-M)[t.length>>1];n+=` | ${e.slice(0,11).padEnd(11)} ${String(Math.round(100*t.length/o)).padStart(3)}% ${p==null?"   -  ":p.toFixed(2).padStart(6)} ${d.length?d[d.length-1].toFixed(1).padStart(6):"   -  "} fp${f}`}console.log(n)}console.log(`
-strum (true: D3 +25, E4 -15, rest 0) and chord G, 2.5 s after the pluck`);for(const[s,r]of[["clean",0],["white",20],["white",10],["white",3],["speech",6]]){let n=`${(s+(s==="clean"?"":" "+r+" dB")).padEnd(13)}`;for(const e of["strum_D3+25_E4-15","chord_G"]){const a=mix(readWav(path.join(dir,e+".wav")),s,r),c=DSP.createPolyAnalyzer(RATE,T.STRINGS,T.IN_TUNE_CENTS),l=LEAD+Math.round(2.5*RATE),h=new Float32Array(c.inputSize),u=Math.max(0,l-c.inputSize);for(let o=u;o<l;o++)h[c.inputSize-(l-o)]=a[o];const t=c.process(h);if(!t){n+=" | (nothing)";continue}n+=e.startsWith("strum")?` | strum=${t.strum?"Y":"n"} ${t.open.map((o,f)=>o?(o.cents>=0?"+":"")+o.cents.toFixed(1):"--").join(" ")}`:` | chord=${t.chord?t.chord.name:"-"} [${t.chordPitches.map(o=>o.hz.toFixed(1)).join(" ")}]`}console.log(n)}
+// Robustness check: node tools/check-noise.js
+// The test files with noise added (deterministic generator, no randomness between runs): white noise at several
+// signal-to-noise ratios, mains hum, and a speech-like interferer (gliding harmonic tone, syllable rhythm).
+// One second of noise alone comes first: anything shown there is a false reading.
+const fs = require('fs');
+const path = require('path');
+const DSP = require('../dsp.js');
+const T = require('../tuning.js');
+
+function readWav(file) {
+  const b = fs.readFileSync(file);
+  const d = b.subarray(44);
+  const x = new Float32Array(d.length / 2);
+  for (let i = 0; i < x.length; i++) x[i] = d.readInt16LE(2 * i) / 32768;
+  return x;
+}
+function prng(seed) { // mulberry32
+  let a = seed >>> 0;
+  return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+const RATE = 48000, LEAD = RATE; // 1 s of noise before the note
+function rmsOf(x, a, b) { let s = 0; for (let i = a; i < b; i++) s += x[i] * x[i]; return Math.sqrt(s / (b - a)); }
+
+function mix(x, kind, snrDb) {
+  const n = x.length + LEAD, out = new Float32Array(n), noise = new Float32Array(n);
+  const rnd = prng(12345);
+  if (kind === 'white') {
+    for (let i = 0; i < n; i++) noise[i] = (rnd() + rnd() + rnd() + rnd() - 2);
+  } else if (kind === 'hum') {
+    for (let i = 0; i < n; i++) { const t = i / RATE; noise[i] = Math.sin(2 * Math.PI * 50 * t) + 0.5 * Math.sin(2 * Math.PI * 100 * t + 1) + 0.3 * Math.sin(2 * Math.PI * 150 * t + 2) + 0.2 * (rnd() - 0.5); }
+  } else if (kind === 'speech') {
+    let ph = 0;
+    for (let i = 0; i < n; i++) {
+      const t = i / RATE;
+      const f0 = 160 + 50 * Math.sin(2 * Math.PI * 0.7 * t) + 25 * Math.sin(2 * Math.PI * 2.3 * t + 1);
+      ph += (2 * Math.PI * f0) / RATE;
+      const syll = Math.max(0, Math.sin(2 * Math.PI * 3.5 * t)) ** 2;
+      let v = 0;
+      for (let k = 1; k <= 8; k++) v += Math.sin(k * ph) / k;
+      noise[i] = v * syll + 0.1 * (rnd() - 0.5);
+    }
+  }
+  const sig = rmsOf(x, 0, Math.min(x.length, 2 * RATE)), g = kind === 'clean' ? 0 : (sig / rmsOf(noise, 0, n)) * Math.pow(10, -snrDb / 20);
+  for (let i = 0; i < n; i++) out[i] = (i >= LEAD ? x[i - LEAD] : 0) + g * noise[i];
+  return out;
+}
+
+const dir = path.join(__dirname, '..', 'test-audio');
+const singles = { 'A2_+0c': 110, 'D3_+0c': 146.38, 'E2_-40c': T.STRINGS[0].hz * Math.pow(2, -40 / 1200), 'E2_weakfund_+0c': T.STRINGS[0].hz };
+const cases = [['clean', 0], ['white', 20], ['white', 10], ['white', 3], ['white', 0], ['hum', 6], ['speech', 6], ['speech', 0]];
+const only = process.argv[2];
+
+console.log('single string: shown% of note frames | median error | worst error (cents) | false readings in the noise-only second');
+for (const [kind, snr] of cases) {
+  let line = `${(kind + (kind === 'clean' ? '' : ' ' + snr + ' dB')).padEnd(13)}`;
+  for (const name of Object.keys(singles)) {
+    if (only && !name.includes(only)) continue;
+    const x = mix(readWav(path.join(dir, name + '.wav')), kind, snr);
+    const an = DSP.createAnalyzer(RATE), tr = DSP.createTracker(T.STRINGS, T.IN_TUNE_CENTS);
+    const hop = RATE / 30, buf = new Float32Array(an.inputSize);
+    const errs = []; let frames = 0, falsePos = 0, hintHz = null;
+    for (let end = hop; end <= x.length; end += hop) {
+      buf.fill(0);
+      const start = Math.max(0, end - an.inputSize);
+      for (let i = start; i < end; i++) buf[an.inputSize - (end - i)] = x[i];
+      const note = tr.push(an.process(buf, hintHz).hz, end / RATE);
+      hintHz = note ? note.hz : null;
+      const shown = note && !note.held;
+      if (end <= LEAD) { if (shown) falsePos++; continue; }
+      if (end > LEAD + 3.5 * RATE) break; // the first 3.5 s of the note
+      frames++;
+      if (shown) errs.push(1200 * Math.log2(note.hz / singles[name]));
+    }
+    const abs = errs.map(Math.abs).sort((a, b) => a - b);
+    const med = errs.slice().sort((a, b) => a - b)[errs.length >> 1];
+    line += ` | ${name.slice(0, 11).padEnd(11)} ${String(Math.round((100 * errs.length) / frames)).padStart(3)}% ${med == null ? '   -  ' : med.toFixed(2).padStart(6)} ${abs.length ? abs[abs.length - 1].toFixed(1).padStart(6) : '   -  '} fp${falsePos}`;
+  }
+  console.log(line);
+}
+
+console.log('\nstrum (true: D3 +25, E4 -15, rest 0) and chord G, 2.5 s after the pluck');
+for (const [kind, snr] of [['clean', 0], ['white', 20], ['white', 10], ['white', 3], ['speech', 6]]) {
+  let line = `${(kind + (kind === 'clean' ? '' : ' ' + snr + ' dB')).padEnd(13)}`;
+  for (const name of ['strum_D3+25_E4-15', 'chord_G']) {
+    const x = mix(readWav(path.join(dir, name + '.wav')), kind, snr);
+    const poly = DSP.createPolyAnalyzer(RATE, T.STRINGS, T.IN_TUNE_CENTS);
+    const end = LEAD + Math.round(2.5 * RATE), buf = new Float32Array(poly.inputSize);
+    const start = Math.max(0, end - poly.inputSize);
+    for (let i = start; i < end; i++) buf[poly.inputSize - (end - i)] = x[i];
+    const r = poly.process(buf);
+    if (!r) { line += ' | (nothing)'; continue; }
+    line += name.startsWith('strum')
+      ? ` | strum=${r.strum ? 'Y' : 'n'} ${r.open.map((p, i) => p ? (p.cents >= 0 ? '+' : '') + p.cents.toFixed(1) : '--').join(' ')}`
+      : ` | chord=${r.chord ? r.chord.name : '-'} [${r.chordPitches.map(q => q.hz.toFixed(1)).join(' ')}]`;
+  }
+  console.log(line);
+}

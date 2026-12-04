@@ -1,1 +1,71 @@
-<!doctype html><html lang="fi"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob: mediastream:; font-src 'self' data:; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#04070f"><meta name="apple-mobile-web-app-capable" content="yes"><title>Kuusi – jouluviritin 3D</title><link rel="stylesheet" href="style.css"></head><body><canvas id="scene" aria-hidden="true"></canvas><header class="top"><div class="brand"><span class="dot"></span><div><h1>Joulukuusi</h1><p id="mode-line">Valmiina</p></div></div><div class="pill glass" id="src-pill">–</div></header><div class="chord-label glass" id="chord-label" aria-live="polite"><div class="chord-name" id="chord-name">–</div><div class="chord-notes" id="chord-notes"></div></div><div class="beat-label glass" id="beat-label"><div class="beat-big"><span id="beat-big">–</span><small> Hz</small></div><div class="beat-sub" id="beat-sub">Huojunta</div></div><section class="card glass" id="card"><div class="hero"><div class="hero-string"><div class="hero-name" id="hero-name">–</div><div class="hero-num" id="hero-num">kieli –</div></div><div class="hero-cents"><div class="cents-big" id="cents-big">–</div><div class="cents-sub" id="cents-sub">Soita kieltä</div></div></div><div class="strum-row" id="strum-row"></div><canvas id="spectrum" aria-label="Spektri"></canvas><div class="jury"><span>Hz <span id="hz"></span></span><span>Huojunta <span id="beat"></span></span><span>Sävelet <span id="pitches"></span></span><span>Sointu <span id="chord"></span></span></div></section><div id="start" class="start"><div class="start-card glass"><div class="start-star">✦</div><h2>Joulukuusi-viritin</h2><p>Kuusi kieltä, kuusi kerrosta. Kun kieli on vireessä, tähti syttyy.</p><button id="start-btn" class="start-btn">Aloita viritys</button><button id="demo-btn" class="demo-link">Demo ilman mikrofonia</button></div></div><script src="../../tuning.js"></script><script src="../../dsp.js"></script><script src="../../engine.js"></script><script src="../shared/roto-ui.js"></script><script type="module" src="app.js"></script></body></html>
+<!doctype html>
+<html lang="fi">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob: mediastream:; font-src 'self' data:; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#04070f">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>Kuusi – jouluviritin 3D</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <canvas id="scene" aria-hidden="true"></canvas>
+
+  <header class="top">
+    <div class="brand">
+      <span class="dot"></span>
+      <div>
+        <h1>Joulukuusi</h1>
+        <p id="mode-line">Valmiina</p>
+      </div>
+    </div>
+    <div class="pill glass" id="src-pill">–</div>
+  </header>
+
+  <div class="chord-label glass" id="chord-label" aria-live="polite">
+    <div class="chord-name" id="chord-name">–</div>
+    <div class="chord-notes" id="chord-notes"></div>
+  </div>
+
+  <div class="beat-label glass" id="beat-label">
+    <div class="beat-big"><span id="beat-big">–</span><small> Hz</small></div>
+    <div class="beat-sub" id="beat-sub">Huojunta</div>
+  </div>
+
+  <section class="card glass" id="card">
+    <div class="hero">
+      <div class="hero-string">
+        <div class="hero-name" id="hero-name">–</div>
+        <div class="hero-num" id="hero-num">kieli –</div>
+      </div>
+      <div class="hero-cents">
+        <div class="cents-big" id="cents-big">–</div>
+        <div class="cents-sub" id="cents-sub">Soita kieltä</div>
+      </div>
+    </div>
+    <div class="strum-row" id="strum-row"></div>
+    <canvas id="spectrum" aria-label="Spektri"></canvas>
+    <div class="jury">
+      <span>Hz <span id="hz"></span></span>
+      <span>Huojunta <span id="beat"></span></span>
+      <span>Sävelet <span id="pitches"></span></span>
+      <span>Sointu <span id="chord"></span></span>
+    </div>
+  </section>
+
+  <div id="start" class="start">
+    <div class="start-card glass">
+      <div class="start-star">✦</div>
+      <h2>Joulukuusi-viritin</h2>
+      <p>Kuusi kieltä, kuusi kerrosta. Kun kieli on vireessä, tähti syttyy.</p>
+      <button id="start-btn" class="start-btn">Aloita viritys</button>
+      <button id="demo-btn" class="demo-link">Demo ilman mikrofonia</button>
+    </div>
+  </div>
+
+  <script src="../../tuning.js"></script><script src="../../dsp.js"></script><script src="../../engine.js"></script>
+  <script src="../shared/roto-ui.js"></script>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

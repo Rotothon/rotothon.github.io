@@ -1,1 +1,59 @@
-<!doctype html><html lang="fi"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob: mediastream:; font-src 'self' data:; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#1a0b22"><meta name="apple-mobile-web-app-capable" content="yes"><title>Karkkiviritin</title><link rel="stylesheet" href="style.css"></head><body><canvas id="bg" aria-hidden="true"></canvas><main id="app"><header class="top"><div class="logo"><span class="mint-icon" aria-hidden="true"></span><div><h1>Karkkiviritin</h1><p id="mode-label">Valmiina</p></div></div><div class="streak" id="streak" title="Viritetyt kielet"><span class="streak-num" id="streak-num">0</span><span class="streak-of">/6</span><span class="streak-txt">putki</span></div></header><div class="strings" id="strings"></div><section class="stage" id="stage"><canvas id="dial"></canvas><div class="center" id="center"><div class="big" id="big">–</div><div class="unit" id="unit">snt</div></div><div class="status" id="status">Napauta Aloita</div></section><section class="spec-card"><canvas id="spectrum"></canvas><canvas id="zoom"></canvas></section><div class="readout" aria-label="Mittaukset"><span>Hz <b><span id="hz"></span></b></span><span>Huojunta <b><span id="beat"></span></b></span><span>Sävelet <b><span id="pitches"></span></b></span><span>Sointu <b><span id="chord"></span></b></span></div></main><div class="start" id="start"><div class="start-card"><div class="start-cane" aria-hidden="true"></div><h2>Karkkiviritin</h2><p>Viritä kitara jouluksi. Soita yksi kieli, rämpytä kaikki tai soita sointu.</p><button id="go" class="go">Aloita</button><button id="demo" class="demo-link">Demo ilman mikrofonia</button><p class="err" id="err"></p></div></div><script src="../../tuning.js"></script><script src="../../dsp.js"></script><script src="../../engine.js"></script><script src="../shared/roto-ui.js"></script><script src="app.js"></script></body></html>
+<!doctype html>
+<html lang="fi">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob: mediastream:; font-src 'self' data:; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1a0b22">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>Karkkiviritin</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <canvas id="bg" aria-hidden="true"></canvas>
+  <main id="app">
+    <header class="top">
+      <div class="logo"><span class="mint-icon" aria-hidden="true"></span><div><h1>Karkkiviritin</h1><p id="mode-label">Valmiina</p></div></div>
+      <div class="streak" id="streak" title="Viritetyt kielet"><span class="streak-num" id="streak-num">0</span><span class="streak-of">/6</span><span class="streak-txt">putki</span></div>
+    </header>
+
+    <div class="strings" id="strings"></div>
+
+    <section class="stage" id="stage">
+      <canvas id="dial"></canvas>
+      <div class="center" id="center">
+        <div class="big" id="big">–</div>
+        <div class="unit" id="unit">snt</div>
+      </div>
+      <div class="status" id="status">Napauta Aloita</div>
+    </section>
+
+    <section class="spec-card">
+      <canvas id="spectrum"></canvas>
+      <canvas id="zoom"></canvas>
+    </section>
+
+    <div class="readout" aria-label="Mittaukset">
+      <span>Hz <b><span id="hz"></span></b></span>
+      <span>Huojunta <b><span id="beat"></span></b></span>
+      <span>Sävelet <b><span id="pitches"></span></b></span>
+      <span>Sointu <b><span id="chord"></span></b></span>
+    </div>
+  </main>
+
+  <div class="start" id="start">
+    <div class="start-card">
+      <div class="start-cane" aria-hidden="true"></div>
+      <h2>Karkkiviritin</h2>
+      <p>Viritä kitara jouluksi. Soita yksi kieli, rämpytä kaikki tai soita sointu.</p>
+      <button id="go" class="go">Aloita</button>
+      <button id="demo" class="demo-link">Demo ilman mikrofonia</button>
+      <p class="err" id="err"></p>
+    </div>
+  </div>
+
+  <script src="../../tuning.js"></script><script src="../../dsp.js"></script><script src="../../engine.js"></script>
+  <script src="../shared/roto-ui.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

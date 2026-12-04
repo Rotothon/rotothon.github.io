@@ -1,1 +1,224 @@
-const App=(()=>{let s=null,i=null,l=0,c=0,p=!1,I=0,M=0;const U=new Map,f=[],o={running:!1,sampleRate:48e3,level:0,pitch:null,string:null,cents:null,inTune:!1,mags:null,fftSize:16384,strum:null,chord:null,beat:null};function w(){return typeof UI<"u"?UI:null}function y(e){const t=document.querySelector("#startBox .lead");t&&(t.textContent=e);const n=w();if(n&&n.setStatus)n.setStatus(e);else{const a=document.getElementById("status");a&&(a.textContent=e)}}function d(e){e=Math.min(e,i.length);let t=U.get(e);t||(t=new Float32Array(e),U.set(e,t));let n=l-e;n<0&&(n+=i.length);const a=Math.min(e,i.length-n);return t.set(i.subarray(n,n+a),0),a<e&&t.set(i.subarray(0,e-a),a),t}function T(e){const t=e.length,n=i.length-l;t<=n?i.set(e,l):(i.set(e.subarray(0,n),l),i.set(e.subarray(n),0)),l=(l+t)%i.length,c+=t}function N(e){let t=0;for(let n=0;n<e.length;n++)t+=e[n]*e[n];return Math.sqrt(t/e.length)}function P(e){const t=e.slice().sort((a,r)=>a-r),n=t.length>>1;return t.length%2?t[n]:(t[n-1]+t[n])/2}function E(){const e=o.sampleRate,t=DSP.detectPitch(d(8192),e);if(!t||!(t.hz>0)){f.length=0,o.pitch=null;return}f.length&&Math.abs(1200*Math.log2(t.hz/f[f.length-1]))>40&&(f.length=0),f.push(t.hz),f.length>5&&f.shift();const n=P(f),a=nearestString(n),r=centsOff(n,a.hz);o.pitch={hz:n,clarity:t.clarity},o.string=a,o.cents=r,o.inTune=Math.abs(r)<=IN_TUNE_CENTS}function L(e){const t=o.sampleRate;if(typeof POLY>"u")return;const n=N(d(4096))>.004;if(e==="strum"&&n&&c>t*.5)o.strum=POLY.analyzeStrum(d(Math.min(c,Math.round(t*1.4))),t);else if(e==="chord"&&n&&c>t*.5)o.chord=POLY.detectChord(d(Math.min(c,Math.round(t*1.4))),t);else if(e==="beat"&&c>t*1.5){const a=Math.min(c,Math.round(t*5));N(d(Math.round(t*.5)))>.004&&(o.beat=POLY.analyzeBeat(d(a),t))}}function C(e){if(!p)return;requestAnimationFrame(C),I++;const t=w(),n=t&&t.mode||"tune";try{c>=2048&&(o.level=N(d(2048)),I%2===0&&E(),I%3===0&&(o.mags=DSP.magSpectrum(d(8192),16384)),e-M>140&&(M=e,L(n)))}catch(a){console.error(a),y(`Virhe analyysiss\xE4: ${a.message}`)}t&&t.render&&t.render(o)}async function R(){const e=new URLSearchParams(location.search).get("test");if(e){const n=await(await fetch(e)).arrayBuffer(),a=await new Promise((h,v)=>s.decodeAudioData(n,h,v)),r=s.createBufferSource();return r.buffer=a,r.loop=new URLSearchParams(location.search).has("loop"),r.connect(s.destination),r.start(),r}const t=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:!1,noiseSuppression:!1,autoGainControl:!1,channelCount:1}});return s.createMediaStreamSource(t)}async function D(){if(!p)try{const e=window.AudioContext||window.webkitAudioContext;s=s||new e({latencyHint:"interactive"});const t=()=>{try{const h=s.resume();h&&h.catch&&h.catch(()=>{})}catch{}};t(),y("Pyydet\xE4\xE4n mikrofonia\u2026");const n=await R();t(),o.sampleRate=s.sampleRate,i=new Float32Array(Math.round(s.sampleRate*8)),l=0,c=0;const a=s.createScriptProcessor(2048,1,1);a.onaudioprocess=h=>T(h.inputBuffer.getChannelData(0));const r=s.createGain();r.gain.value=0,n.connect(a),a.connect(r),r.connect(s.destination),App._nodes=[n,a,r],p=!0,o.running=!0,y(`Mikrofoni p\xE4\xE4ll\xE4 (${s.sampleRate} Hz).`),requestAnimationFrame(C),App._wake=setInterval(()=>{p&&s.state!=="running"&&t()},500)}catch(e){throw console.error(e),y(`Mikrofonia ei saatu: ${e.message}`),e}}function _(){p=!1,o.running=!1,s&&s.suspend()}return document.addEventListener("visibilitychange",()=>{!document.hidden&&p&&s&&s.state!=="running"&&s.resume()}),{start:D,stop:_,state:o,_nodes:null}})();(()=>{const u=g=>document.getElementById(g);function m(g,s){setTuning(g,s),typeof POLY<"u"&&POLY.retune&&POLY.retune(),App.state.strum=null,App.state.chord=null,u("a4")&&(u("a4").textContent=String(TUNING.a4)),u("tunStd")&&u("tunStd").classList.toggle("on",!TUNING.dropD),u("tunDrop")&&u("tunDrop").classList.toggle("on",TUNING.dropD),typeof UI<"u"&&UI.retune&&UI.retune()}const S=(g,s)=>{const i=u(g);i&&i.addEventListener("click",()=>{try{s()}catch(l){const c=u("status");c&&(c.textContent=`Asetus ei onnistunut: ${l.message}. Lataa sivu uudelleen.`)}})};S("a4down",()=>m(TUNING.a4-1,TUNING.dropD)),S("a4up",()=>m(TUNING.a4+1,TUNING.dropD)),S("tunStd",()=>m(TUNING.a4,!1)),S("tunDrop",()=>m(TUNING.a4,!0)),App.setTuning=m})(),window.App=App,typeof UI<"u"&&UI.init&&UI.init();
+// Audio capture and analysis loop. Captures the microphone into a ring buffer, runs the DSP
+// (dsp.js, poly.js) and hands a state object to the UI (ui.js) on every animation frame.
+// Test without a microphone: open index.html?test=test-audio/A2_+0c.wav (add &loop=1 to repeat).
+
+const App = (() => {
+  const RING_SECONDS = 8;
+  const PITCH_WINDOW = 8192;      // samples for monophonic pitch
+  const SPECTRUM_FFT = 16384;     // display spectrum (zero-padded)
+  const SILENCE_RMS = 0.004;
+
+  let ctx = null;
+  let ring = null;
+  let writePos = 0;
+  let written = 0;
+  let running = false;
+  let frame = 0;
+  let lastHeavy = 0;
+  const scratch = new Map();
+  const recent = [];              // recent pitch readings for a short median
+
+  const state = {
+    running: false, sampleRate: 48000, level: 0,
+    pitch: null, string: null, cents: null, inTune: false,
+    mags: null, fftSize: SPECTRUM_FFT,
+    strum: null, chord: null, beat: null,
+  };
+
+  function ui() { return typeof UI !== 'undefined' ? UI : null; }
+  function setStatus(text) {
+    // Mirror the status onto the start screen, which covers the normal status line.
+    const lead = document.querySelector('#startBox .lead');
+    if (lead) lead.textContent = text;
+    const u = ui();
+    if (u && u.setStatus) u.setStatus(text);
+    else { const el = document.getElementById('status'); if (el) el.textContent = text; }
+  }
+
+  // Latest n samples from the ring buffer, oldest first. Buffers are reused per length.
+  function latest(n) {
+    n = Math.min(n, ring.length);
+    let out = scratch.get(n);
+    if (!out) { out = new Float32Array(n); scratch.set(n, out); }
+    let start = writePos - n;
+    if (start < 0) start += ring.length;
+    const first = Math.min(n, ring.length - start);
+    out.set(ring.subarray(start, start + first), 0);
+    if (first < n) out.set(ring.subarray(0, n - first), first);
+    return out;
+  }
+
+  function push(input) {
+    const n = input.length;
+    const room = ring.length - writePos;
+    if (n <= room) ring.set(input, writePos);
+    else { ring.set(input.subarray(0, room), writePos); ring.set(input.subarray(room), 0); }
+    writePos = (writePos + n) % ring.length;
+    written += n;
+  }
+
+  function rms(buf) {
+    let s = 0;
+    for (let i = 0; i < buf.length; i++) s += buf[i] * buf[i];
+    return Math.sqrt(s / buf.length);
+  }
+
+  function median(values) {
+    const a = values.slice().sort((x, y) => x - y);
+    const m = a.length >> 1;
+    return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2;
+  }
+
+  function updatePitch() {
+    const sr = state.sampleRate;
+    const p = DSP.detectPitch(latest(PITCH_WINDOW), sr);
+    if (!p || !(p.hz > 0)) {
+      recent.length = 0;
+      state.pitch = null;
+      return;
+    }
+    // Drop the history when the note changes, so a new string shows at once.
+    if (recent.length && Math.abs(1200 * Math.log2(p.hz / recent[recent.length - 1])) > 40) recent.length = 0;
+    recent.push(p.hz);
+    if (recent.length > 5) recent.shift();
+    const hz = median(recent);
+    const s = nearestString(hz);
+    const cents = centsOff(hz, s.hz);
+    state.pitch = { hz, clarity: p.clarity };
+    state.string = s;
+    state.cents = cents;
+    state.inTune = Math.abs(cents) <= IN_TUNE_CENTS;
+  }
+
+  function updateHeavy(mode) {
+    const sr = state.sampleRate;
+    if (typeof POLY === 'undefined') return;
+    const loud = rms(latest(4096)) > SILENCE_RMS;
+    if (mode === 'strum' && loud && written > sr * 0.5) {
+      state.strum = POLY.analyzeStrum(latest(Math.min(written, Math.round(sr * 1.4))), sr);
+    } else if (mode === 'chord' && loud && written > sr * 0.5) {
+      state.chord = POLY.detectChord(latest(Math.min(written, Math.round(sr * 1.4))), sr);
+    } else if (mode === 'beat' && written > sr * 1.5) {
+      const span = Math.min(written, Math.round(sr * 5));
+      if (rms(latest(Math.round(sr * 0.5))) > SILENCE_RMS) state.beat = POLY.analyzeBeat(latest(span), sr);
+    }
+  }
+
+  function tick(now) {
+    if (!running) return;
+    requestAnimationFrame(tick);
+    frame++;
+    const u = ui();
+    const mode = (u && u.mode) || 'tune';
+    try {
+      if (written >= 2048) {
+        state.level = rms(latest(2048));
+        if (frame % 2 === 0) updatePitch();
+        if (frame % 3 === 0) state.mags = DSP.magSpectrum(latest(8192), SPECTRUM_FFT);
+        if (now - lastHeavy > 140) { lastHeavy = now; updateHeavy(mode); }
+      }
+    } catch (err) {
+      console.error(err);
+      setStatus(`Virhe analyysissä: ${err.message}`);
+    }
+    if (u && u.render) u.render(state);
+  }
+
+  async function openSource() {
+    const test = new URLSearchParams(location.search).get('test');
+    if (test) {
+      const data = await (await fetch(test)).arrayBuffer();
+      const audio = await new Promise((ok, fail) => ctx.decodeAudioData(data, ok, fail));
+      const node = ctx.createBufferSource();
+      node.buffer = audio;
+      node.loop = new URLSearchParams(location.search).has('loop');
+      node.connect(ctx.destination);
+      node.start();
+      return node;
+    }
+    // Browser voice processing ruins a guitar signal: switch all of it off.
+    const stream = await navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 },
+    });
+    return ctx.createMediaStreamSource(stream);
+  }
+
+  async function start() {
+    if (running) return;
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      ctx = ctx || new AC({ latencyHint: 'interactive' });
+      // Do not await resume(): on iOS Safari its promise can stay pending while the microphone
+      // permission prompt is open, which would leave the start screen up forever.
+      const kick = () => { try { const p = ctx.resume(); if (p && p.catch) p.catch(() => {}); } catch (e) { /* ignore */ } };
+      kick();
+      setStatus('Pyydetään mikrofonia…');
+      const source = await openSource();
+      kick();
+      state.sampleRate = ctx.sampleRate;
+      ring = new Float32Array(Math.round(ctx.sampleRate * RING_SECONDS));
+      writePos = 0; written = 0;
+
+      const proc = ctx.createScriptProcessor(2048, 1, 1);
+      proc.onaudioprocess = (e) => push(e.inputBuffer.getChannelData(0));
+      const mute = ctx.createGain();
+      mute.gain.value = 0;
+      source.connect(proc);
+      proc.connect(mute);
+      mute.connect(ctx.destination);
+      App._nodes = [source, proc, mute];   // keep references so Safari does not collect them
+
+      running = true;
+      state.running = true;
+      setStatus(`Mikrofoni päällä (${ctx.sampleRate} Hz).`);
+      requestAnimationFrame(tick);
+      // iOS may leave the context suspended/interrupted after the prompt: keep nudging it.
+      App._wake = setInterval(() => { if (running && ctx.state !== 'running') kick(); }, 500);
+    } catch (err) {
+      console.error(err);
+      setStatus(`Mikrofonia ei saatu: ${err.message}`);
+      throw err;
+    }
+  }
+
+  function stop() {
+    running = false;
+    state.running = false;
+    if (ctx) ctx.suspend();
+  }
+
+  // iOS suspends the context when the page is hidden or the phone locks.
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && running && ctx && ctx.state !== 'running') ctx.resume();
+  });
+
+  return { start, stop, state, _nodes: null };
+})();
+
+// Settings: reference A (default 440 Hz) and tuning (standard / Drop D).
+(() => {
+  const $ = (id) => document.getElementById(id);
+  function apply(a4, dropD) {
+    setTuning(a4, dropD);
+    if (typeof POLY !== 'undefined' && POLY.retune) POLY.retune();
+    App.state.strum = null; App.state.chord = null;
+    if ($('a4')) $('a4').textContent = String(TUNING.a4);
+    if ($('tunStd')) $('tunStd').classList.toggle('on', !TUNING.dropD);
+    if ($('tunDrop')) $('tunDrop').classList.toggle('on', TUNING.dropD);
+    if (typeof UI !== 'undefined' && UI.retune) UI.retune();
+  }
+  const on = (id, fn) => {
+    const b = $(id);
+    if (b) b.addEventListener('click', () => {
+      try { fn(); } catch (err) { const st = $('status'); if (st) st.textContent = `Asetus ei onnistunut: ${err.message}. Lataa sivu uudelleen.`; }
+    });
+  };
+  on('a4down', () => apply(TUNING.a4 - 1, TUNING.dropD));
+  on('a4up', () => apply(TUNING.a4 + 1, TUNING.dropD));
+  on('tunStd', () => apply(TUNING.a4, false));
+  on('tunDrop', () => apply(TUNING.a4, true));
+  App.setTuning = apply;
+})();
+
+window.App = App;
+if (typeof UI !== 'undefined' && UI.init) UI.init();

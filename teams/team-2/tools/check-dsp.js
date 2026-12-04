@@ -1,1 +1,95 @@
-const fs=require("fs"),path=require("path"),DSP=require("../dsp.js"),T=require("../tuning.js");function readWav(d){const e=fs.readFileSync(d);let s=12,r=48e3,c=null;for(;s<e.length-8;){const o=e.toString("ascii",s,s+4),i=e.readUInt32LE(s+4);if(o==="fmt "&&(r=e.readUInt32LE(s+12)),o==="data"){c=e.subarray(s+8,s+8+i);break}s+=8+i+(i&1)}const l=new Float32Array(c.length/2);for(let o=0;o<l.length;o++)l[o]=c.readInt16LE(2*o)/32768;return{rate:r,x:l}}const expected={"A2_+0c":110,"D3_+0c":146.38,"E2_-40c":T.STRINGS[0].hz*Math.pow(2,-40/1200),"E2_weakfund_+0c":T.STRINGS[0].hz},dir=path.join(__dirname,"..","test-audio"),gain=Number(process.argv[2]||1);for(const d of fs.readdirSync(dir).filter(e=>e.endsWith(".wav")).sort()){const{rate:e,x:s}=readWav(path.join(dir,d)),r=DSP.createAnalyzer(e),c=DSP.createTracker(T.STRINGS,T.IN_TUNE_CENTS),l=Math.round(e/30),o=new Float32Array(r.inputSize),i=[],f=[];let a=null,u=process.hrtime.bigint(),t=0,p=[];for(let n=l;n<=s.length;n+=l){o.fill(0);const _=Math.max(0,n-r.inputSize);for(let S=_;S<n;S++)o[r.inputSize-(n-S)]=s[S]*gain;const b=r.process(o);t++;const F=c.push(b.hz,n/e);F&&!F.held&&(a==null&&(a=n/e),i.push(F.hz),f.push(b.hz)),n/e>1&&n/e<1.05&&(p=b.partials)}const z=Number(process.hrtime.bigint()-u)/1e6/t,h=d.replace(".wav",""),$=i.slice().sort((n,_)=>n-_),m=$[$.length>>1],E=expected[h],x=n=>(1200*Math.log2(n/E)).toFixed(2),g=m?T.nearestString(m):null;console.log(`${h.padEnd(20)} first ${a==null?"-":a.toFixed(2)+" s"}  frames ${i.length}/${t}  median ${m?m.toFixed(3):"-"} Hz`+(E?`  error ${x(m)} c  (worst ${x($[0])} .. ${x($[$.length-1])} c)`:"")+(g?`  -> ${g.note} ${T.centsOff(m,g.hz).toFixed(1)} c`:"")+`  ${z.toFixed(2)} ms/frame`),console.log("   partials at 1 s: "+p.map(n=>`${n.k}x ${(n.hz/n.k).toFixed(3)} (${n.db.toFixed(0)} dB)`).join("  "))}console.log("");for(const d of["beat_A2_1Hz","A2_+0c","E2_-40c","D3_+0c","E2_weakfund_+0c"]){const{rate:e,x:s}=readWav(path.join(dir,d+".wav")),r=DSP.createAnalyzer(e),c=DSP.createEnvelope(e),l=DSP.createTracker(T.STRINGS,T.IN_TUNE_CENTS),o=Math.round(e/30),i=new Float32Array(r.inputSize);let f=null;const a=[];for(let t=o;t<=s.length;t+=o){c.feed(s.subarray(t-o,t),f),i.fill(0);const p=Math.max(0,t-r.inputSize);for(let h=p;h<t;h++)i[r.inputSize-(t-h)]=s[h];const z=l.push(r.process(i).hz,t/e);if(f=z&&!z.held?z.hz:null,t/o%15===0){const h=c.analyze();a.push(h.beatHz==null?"-":h.beatHz.toFixed(2))}}const u=c.analyze();console.log(`${d.padEnd(20)} beat over time: ${a.join(" ")}  | final ${u.beatHz==null?"-":u.beatHz.toFixed(3)} Hz, depth ${u.depth.toFixed(2)}`)}for(const d of["strum_D3+25_E4-15","chord_G","A2_+0c"]){const{rate:e,x:s}=readWav(path.join(dir,d+".wav")),r=DSP.createPolyAnalyzer(e,T.STRINGS,T.IN_TUNE_CENTS);for(const c of[.3,.6,1,1.5,2.5,3.5]){const l=Math.round(c*e),o=new Float32Array(r.inputSize),i=Math.max(0,l-r.inputSize);for(let t=i;t<l;t++)o[r.inputSize-(l-t)]=s[t];const f=process.hrtime.bigint(),a=r.process(o),u=Number(process.hrtime.bigint()-f)/1e6;if(!a){console.log(`${d.padEnd(20)} ${c.toFixed(1)} s  (too soon after the pluck)`);continue}console.log(`${d.padEnd(20)} ${c.toFixed(1)} s  strum=${a.strum} chord=${a.chord?a.chord.name+" "+a.chord.score.toFixed(2):"-"}  open: ${a.open.map((t,p)=>t?`${T.STRINGS[p].note}${t.cents>=0?"+":""}${t.cents.toFixed(1)}`:"--").join(" ")}  notes: ${a.notes.map(t=>t.name+t.octave).join(" ")}`+(a.chord?`  chord pitches: ${a.chordPitches.map(t=>t.hz.toFixed(1)).join(" ")}`:"")+`  ${u.toFixed(1)} ms`)}}
+// Offline accuracy check: node tools/check-dsp.js
+// Feeds each test file through the same analyzer + tracker the page uses, at 30 frames per second.
+const fs = require('fs');
+const path = require('path');
+const DSP = require('../dsp.js');
+const T = require('../tuning.js');
+
+function readWav(file) {
+  const b = fs.readFileSync(file);
+  let p = 12, rate = 48000, data = null;
+  while (p < b.length - 8) {
+    const id = b.toString('ascii', p, p + 4), size = b.readUInt32LE(p + 4);
+    if (id === 'fmt ') rate = b.readUInt32LE(p + 12);
+    if (id === 'data') { data = b.subarray(p + 8, p + 8 + size); break; }
+    p += 8 + size + (size & 1);
+  }
+  const x = new Float32Array(data.length / 2);
+  for (let i = 0; i < x.length; i++) x[i] = data.readInt16LE(2 * i) / 32768;
+  return { rate, x };
+}
+
+const expected = {
+  'A2_+0c': 110, 'D3_+0c': 146.38, // the file is not a true D3 (146.83): it carries the same swapped digits as the planted table
+   'E2_-40c': T.STRINGS[0].hz * Math.pow(2, -40 / 1200),
+  'E2_weakfund_+0c': T.STRINGS[0].hz,
+};
+const dir = path.join(__dirname, '..', 'test-audio');
+const gain = Number(process.argv[2] || 1); // e.g. 0.01 to test a quiet microphone
+for (const f of fs.readdirSync(dir).filter(f => f.endsWith('.wav')).sort()) {
+  const { rate, x } = readWav(path.join(dir, f));
+  const an = DSP.createAnalyzer(rate);
+  const tr = DSP.createTracker(T.STRINGS, T.IN_TUNE_CENTS);
+  const hop = Math.round(rate / 30);
+  const buf = new Float32Array(an.inputSize);
+  const shown = [], raw = [];
+  let first = null, t0 = process.hrtime.bigint(), frames = 0, partials = [];
+  for (let end = hop; end <= x.length; end += hop) {
+    buf.fill(0);
+    const start = Math.max(0, end - an.inputSize);
+    for (let i = start; i < end; i++) buf[an.inputSize - (end - i)] = x[i] * gain;
+    const r = an.process(buf);
+    frames++;
+    const note = tr.push(r.hz, end / rate);
+    if (note && !note.held) { if (first == null) first = end / rate; shown.push(note.hz); raw.push(r.hz); }
+    if (end / rate > 1 && end / rate < 1.05) partials = r.partials;
+  }
+  const ms = Number(process.hrtime.bigint() - t0) / 1e6 / frames;
+  const name = f.replace('.wav', '');
+  const sorted = shown.slice().sort((a, b) => a - b);
+  const med = sorted[sorted.length >> 1];
+  const want = expected[name];
+  const c = v => (1200 * Math.log2(v / want)).toFixed(2);
+  const s = med ? T.nearestString(med) : null;
+  console.log(`${name.padEnd(20)} first ${first == null ? '-' : first.toFixed(2) + ' s'}  frames ${shown.length}/${frames}  ` +
+    `median ${med ? med.toFixed(3) : '-'} Hz` +
+    (want ? `  error ${c(med)} c  (worst ${c(sorted[0])} .. ${c(sorted[sorted.length - 1])} c)` : '') +
+    (s ? `  -> ${s.note} ${T.centsOff(med, s.hz).toFixed(1)} c` : '') + `  ${ms.toFixed(2)} ms/frame`);
+  console.log('   partials at 1 s: ' + partials.map(p => `${p.k}x ${(p.hz / p.k).toFixed(3)} (${p.db.toFixed(0)} dB)`).join('  '));
+}
+
+// ---- points 2-4: beat, strum, chord ----
+console.log('');
+for (const f of ['beat_A2_1Hz', 'A2_+0c', 'E2_-40c', 'D3_+0c', 'E2_weakfund_+0c']) {
+  const { rate, x } = readWav(path.join(dir, f + '.wav'));
+  const an = DSP.createAnalyzer(rate), env = DSP.createEnvelope(rate), tr = DSP.createTracker(T.STRINGS, T.IN_TUNE_CENTS);
+  const hop = Math.round(rate / 30), buf = new Float32Array(an.inputSize);
+  let f0 = null; const seen = [];
+  for (let end = hop; end <= x.length; end += hop) {
+    env.feed(x.subarray(end - hop, end), f0);
+    buf.fill(0);
+    const start = Math.max(0, end - an.inputSize);
+    for (let i = start; i < end; i++) buf[an.inputSize - (end - i)] = x[i];
+    const note = tr.push(an.process(buf).hz, end / rate);
+    f0 = note && !note.held ? note.hz : null;
+    if ((end / hop) % 15 === 0) { const b = env.analyze(); seen.push(b.beatHz == null ? '-' : b.beatHz.toFixed(2)); }
+  }
+  const b = env.analyze();
+  console.log(`${f.padEnd(20)} beat over time: ${seen.join(' ')}  | final ${b.beatHz == null ? '-' : b.beatHz.toFixed(3)} Hz, depth ${b.depth.toFixed(2)}`);
+}
+for (const f of ['strum_D3+25_E4-15', 'chord_G', 'A2_+0c']) {
+  const { rate, x } = readWav(path.join(dir, f + '.wav'));
+  const poly = DSP.createPolyAnalyzer(rate, T.STRINGS, T.IN_TUNE_CENTS);
+  for (const sec of [0.3, 0.6, 1.0, 1.5, 2.5, 3.5]) {
+    const end = Math.round(sec * rate), buf = new Float32Array(poly.inputSize);
+    const start = Math.max(0, end - poly.inputSize);
+    for (let i = start; i < end; i++) buf[poly.inputSize - (end - i)] = x[i];
+    const t0 = process.hrtime.bigint();
+    const r = poly.process(buf);
+    const ms = Number(process.hrtime.bigint() - t0) / 1e6;
+    if (!r) { console.log(`${f.padEnd(20)} ${sec.toFixed(1)} s  (too soon after the pluck)`); continue; }
+    console.log(`${f.padEnd(20)} ${sec.toFixed(1)} s  strum=${r.strum} chord=${r.chord ? r.chord.name + ' ' + r.chord.score.toFixed(2) : '-'}  ` +
+      `open: ${r.open.map((p, i) => p ? `${T.STRINGS[i].note}${p.cents >= 0 ? '+' : ''}${p.cents.toFixed(1)}` : '--').join(' ')}  ` +
+      `notes: ${r.notes.map(n => n.name + n.octave).join(' ')}` + (r.chord ? `  chord pitches: ${r.chordPitches.map(q => q.hz.toFixed(1)).join(' ')}` : '') + `  ${ms.toFixed(1)} ms`);
+  }
+}

@@ -1,1 +1,58 @@
-(function(){let m=12345;function u(){return m=m*1103515245+12345&2147483647,m/2147483647}function g(r,a,n){const e=a*8192/48e3;for(let s=Math.max(1,Math.floor(e)-4);s<Math.min(4096,Math.ceil(e)+5);s++){const c=s-e;r[s]+=n*Math.exp(-c*c/1.2)}}function l(r){const a=new Float32Array(4096);for(let n=0;n<4096;n++)a[n]=5e-5*(.5+u());return r.forEach(n=>{for(let e=1;e<16;e++)g(a,n*e,.3/Math.pow(e,1.1))}),a}window.App={start(){const r=new URLSearchParams(location.search);r.get("mode")&&document.querySelector('button[data-mode="'+r.get("mode")+'"]').click();const a=performance.now();function n(){const e=(performance.now()-a)/1e3,s=STRINGS[1],c=14*Math.sin(e*.4)+.5,p=s.hz*Math.pow(2,c/1200),f={running:!0,sampleRate:48e3,fftSize:8192,level:.1+.05*Math.sin(e*3)},h=UI.mode;if(h==="tune")Object.assign(f,{pitch:{hz:p,clarity:.95},string:s,cents:c,inTune:Math.abs(c)<=IN_TUNE_CENTS,mags:l([p])});else if(h==="beat"){const o=new Float32Array(256),i=new Float32Array(128);for(let t=0;t<256;t++)o[t]=1+.6*Math.cos(2*Math.PI*1*(t/50+e));for(let t=0;t<128;t++)i[t]=Math.exp(-Math.pow((t*.2-1)/.25,2))+.03*u();Object.assign(f,{pitch:{hz:110.5,clarity:.9},mags:l([110,111]),beat:{hz:1,strength:.8,envSpectrum:i,binHz:.2,envelope:o,envRate:50}})}else if(h==="strum"){const o=[-22,2,8,-1,35,-4],i=STRINGS.map((t,M)=>{const d=o[M]+2*Math.sin(e+M);return{name:t.name,label:t.label,num:t.num,targetHz:t.hz,hz:t.hz*Math.pow(2,d/1200),cents:d,level:.5,present:e%6<3}});Object.assign(f,{strum:i,mags:l(i.map(t=>t.hz))})}else{const o=[82.41,123.47,164.81,196,246.94,329.63];Object.assign(f,{mags:l(o),chord:e%8<5?{name:"Em",notes:["E","G","H"],pcs:[4,7,11],hzs:o,score:.9}:null,strum:null})}UI.render(f),requestAnimationFrame(n)}return n(),Promise.resolve()},stop(){}}})();
+// Throwaway harness: feeds UI.render with synthetic states (no microphone). Not loaded by index.html.
+(function () {
+  const SR = 48000, FFT = 8192, N = FFT / 2;
+  let seed = 12345;
+  function rnd() { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; }
+  function addPeak(m, f, a) {
+    const b = f * FFT / SR;
+    for (let k = Math.max(1, Math.floor(b) - 4); k < Math.min(N, Math.ceil(b) + 5); k++) {
+      const d = k - b; m[k] += a * Math.exp(-d * d / 1.2);
+    }
+  }
+  function spectrum(f0s) {
+    const m = new Float32Array(N);
+    for (let k = 0; k < N; k++) m[k] = 0.00005 * (0.5 + rnd());
+    f0s.forEach((f0) => { for (let n = 1; n < 16; n++) addPeak(m, f0 * n, 0.3 / Math.pow(n, 1.1)); });
+    return m;
+  }
+  window.App = {
+    start() {
+      const q = new URLSearchParams(location.search);
+      if (q.get('mode')) document.querySelector('button[data-mode="' + q.get('mode') + '"]').click();
+      const t0 = performance.now();
+      function tick() {
+        const t = (performance.now() - t0) / 1000;
+        const st = STRINGS[1];
+        const cents = 14 * Math.sin(t * 0.4) + 0.5;
+        const hz = st.hz * Math.pow(2, cents / 1200);
+        const s = { running: true, sampleRate: SR, fftSize: FFT, level: 0.1 + 0.05 * Math.sin(t * 3) };
+        const m = UI.mode;
+        if (m === 'tune') {
+          Object.assign(s, { pitch: { hz, clarity: 0.95 }, string: st, cents, inTune: Math.abs(cents) <= IN_TUNE_CENTS, mags: spectrum([hz]) });
+        } else if (m === 'beat') {
+          const env = new Float32Array(256), es = new Float32Array(128);
+          for (let i = 0; i < 256; i++) env[i] = 1 + 0.6 * Math.cos(2 * Math.PI * 1.0 * (i / 50 + t));
+          for (let k = 0; k < 128; k++) es[k] = Math.exp(-Math.pow((k * 0.2 - 1.0) / 0.25, 2)) + 0.03 * rnd();
+          Object.assign(s, { pitch: { hz: 110.5, clarity: 0.9 }, mags: spectrum([110, 111]),
+            beat: { hz: 1.0, strength: 0.8, envSpectrum: es, binHz: 0.2, envelope: env, envRate: 50 } });
+        } else if (m === 'strum') {
+          const off = [-22, 2, 8, -1, 35, -4];
+          const strum = STRINGS.map((x, i) => {
+            const c = off[i] + 2 * Math.sin(t + i);
+            return { name: x.name, label: x.label, num: x.num, targetHz: x.hz, hz: x.hz * Math.pow(2, c / 1200), cents: c, level: 0.5, present: t % 6 < 3 };
+          });
+          Object.assign(s, { strum, mags: spectrum(strum.map((x) => x.hz)) });
+        } else {
+          const hzs = [82.41, 123.47, 164.81, 196.0, 246.94, 329.63];
+          Object.assign(s, { mags: spectrum(hzs), chord: t % 8 < 5 ? { name: 'Em', notes: ['E', 'G', 'H'], pcs: [4, 7, 11], hzs, score: 0.9 } : null,
+            strum: null });
+        }
+        UI.render(s);
+        requestAnimationFrame(tick);
+      }
+      tick();
+      return Promise.resolve();
+    },
+    stop() {},
+  };
+})();

@@ -1,1 +1,516 @@
-(function(){const r=n=>document.getElementById(n),Z=r("status"),at=["#58a6ff","#f778ba","#e3b341","#56d364","#bc8cff","#ff7b72"],O=60;let D=1400,T=50,y=null,v=null,J=!1,W=null,L="single";const j=[];let $=0,U=0,V=null,st=null,it=0,Q=0,G=[],A=null,I=null,H=0,lt=0,rt=0,X=1e-6,Y=2e-4,ct=null;const tt=new Array(6).fill(3e-4);r("start").addEventListener("click",ft);async function ft(){if(!J)try{const n=window.AudioContext||window.webkitAudioContext;y=new n,y.resume();let t=null,l;const f=new URLSearchParams(location.search).get("wav");if(f&&/^[\w+-]+$/.test(f)){const i=new Audio("test-audio/"+f+".wav");i.loop=!0,l=y.createMediaElementSource(i),i.play()}else t=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:!1,noiseSuppression:!1,autoGainControl:!1}}),l=y.createMediaStreamSource(t);await y.resume(),v=new DSP.Analyzer(y.sampleRate);const e=y.createScriptProcessor(2048,1,1);e.onaudioprocess=i=>v.push(i.inputBuffer.getChannelData(0));const s=y.createGain();s.gain.value=0,l.connect(e),e.connect(s),s.connect(y.destination),window._keep={stream:t,src:l,proc:e,mute:s},J=!0,r("startWrap").classList.add("hidden"),r("app").classList.remove("hidden"),Z.textContent=`Mikrofoni p\xE4\xE4ll\xE4 (${y.sampleRate} Hz). Soita kielt\xE4.`,et(),requestAnimationFrame(dt)}catch(n){Z.textContent=`Mikrofonia ei saatu: ${n.message}`,r("startWrap").appendChild(Z)}}/[?&]wav=/.test(location.search)&&/[?&]auto/.test(location.search)&&setTimeout(ft,100),document.addEventListener("visibilitychange",()=>{y&&!document.hidden&&y.resume()}),document.addEventListener("touchend",()=>{y&&y.state!=="running"&&y.resume()}),r("modes").addEventListener("click",n=>{const t=n.target.dataset&&n.target.dataset.m;t&&(W=W===t?null:t)});function q(n,t){setTuning(n,t),r("aRef").value=getARef(),r("tuningSel").value=getTuning();try{localStorage.setItem("tunerSettings",JSON.stringify({a:getARef(),t:getTuning()}))}catch{}j.length=0,$=0,V=null,J&&et()}try{const n=JSON.parse(localStorage.getItem("tunerSettings")||"null");n&&q(+n.a,n.t)}catch{}r("tuningSel").addEventListener("change",n=>q(getARef(),n.target.value)),r("aRef").addEventListener("change",n=>{const t=Math.round(+n.target.value);q(t>=400&&t<=480?t:getARef(),getTuning())}),r("aDown").addEventListener("click",()=>q(getARef()-1,getTuning())),r("aUp").addEventListener("click",()=>q(getARef()+1,getTuning()));const N={};function ht(n){const t=r(n),l=Math.min(window.devicePixelRatio||1,2),f=t.clientWidth,e=t.clientHeight;N[n]&&(N[n].cw===f||!f)||(t.width=Math.max(1,Math.round(f*l)),t.height=Math.max(1,Math.round(e*l)),N[n]={c:t,g:t.getContext("2d"),w:t.width,h:t.height,dpr:l,cw:f})}function et(){for(const t of["meter","spectrum","zoom","waterfall","beatEnv","envTrace"])N[t]&&(N[t].cw=-1),ht(t);const n=r("strumList");n.innerHTML="";for(const t of STRINGS){const l=document.createElement("div");l.className="sc",l.innerHTML=`<div class="n">${t.fi}</div><div class="bar"><i></i></div><div class="c">\u2013</div>`,n.appendChild(l)}}r("zoom").addEventListener("click",()=>{T=T===50?20:T===20?100:50}),r("spectrum").addEventListener("click",()=>{D=D===1400?420:1400}),window.addEventListener("resize",()=>{J&&et()});const nt=(n,t)=>t*Math.log(n/O)/Math.log(D/O);function dt(n){if(requestAnimationFrame(dt),!v||v.filled<16384)return;const t=v.mpm(),l=performance.now();if(l-lt>120){lt=l,v.computeSpectrum("long");const o=v.polyNotes(6),c=v.strumStrings(),d=t.rms>.0015,a=o.length?o[0].hz:0,g=o.filter(x=>{const p=x.hz/a;return Math.abs(p-Math.round(p))>.03*Math.round(p)}).length;d&&o.length>=3&&(t.clarity<.7||g>=2||g>=1&&t.clarity<.9)?(G=o,A=c,I=DSP.Analyzer.chordOf(o),H=l,L=o.filter(p=>STRINGS.some(E=>Math.abs(centsOff(p.hz,E.hz))<50)).length/o.length>=.75&&c.strings.filter(p=>p.ok).length>=4?"strum":"chord"):d&&o.length>=2&&(W==="strum"||W==="chord")?(G=o,A=c,I=DSP.Analyzer.chordOf(o),H=l):l-H>1500&&(L==="strum"||L==="chord")&&(L="single")}const f=v.computeSpectrum("short");if(!(rt&7)){const o=20*Math.log10(t.rms+1e-9),c=Math.max(0,Math.min(10,Math.round((o+70)/5)));Z.textContent=`Mikrofoni ${"\u25AE".repeat(c)}${"\u25AF".repeat(10-c)} ${o.toFixed(0)} dB \xB7 ${y.sampleRate} Hz`+(W?" \xB7 tila lukittu (napauta uudelleen = auto)":" \xB7 tila: automaattinen")}let e=0;if(t.hz>0&&t.clarity>.75&&t.rms>8e-4&&t.hz>65&&t.hz<1e3){let o=t.hz;if(o/2>=72){const a=v.peakNear(o,30),g=v.peakNear(o/2,30),x=v.peakNear(o*1.5,30);a&&g&&x&&g.amp>.1*a.amp&&x.amp>.1*a.amp&&(o/=2)}e=v.refine(o),j.push(e),j.length>5&&j.shift();const c=j.slice().sort((a,g)=>a-g),d=c[c.length>>1];!$||Math.abs(centsOff(d,$))>30?$=d:$+=.35*(d-$),U=l}else l-U>300&&(j.length=0);const s=l-U<1500;if(l-it>250){it=l;const o=L==="strum"||L==="chord"?0:e,c=o?v.beat(o,4):null;c&&(st=c,c.valid&&(Q=l,L==="single"&&(L="beat"))),l-Q>2500&&L==="beat"&&(L="single")}const i=W||L;if(xt(i),!(rt++&15))for(const o in N)ht(o);bt(s?$:0,s,i),kt(i,l),St(i,l),vt(l),Mt(f,s?$:0,i,l),Tt(f,s?$:0,i,l)}const pt={single:"Soita yksi kieli. \u25B2 = kirist\xE4, \u25BC = l\xF6ys\xE4\xE4, vihre\xE4 = vireess\xE4 (\xB13 c).",beat:"Kaksi kielt\xE4 samalla s\xE4velell\xE4: huojunta (Hz) hidastuu ja katoaa, kun kielet ovat samassa vireess\xE4.",strum:"R\xE4mpyt\xE4 kaikki kuusi kielt\xE4: jokaisen kielen poikkeama n\xE4kyy erikseen, ja spektriss\xE4 on kuusi kursoriperhett\xE4.",chord:"Sointu: nimi ja s\xE4velet. V\xE4rilliset kursorit = soinnun s\xE4velet, harmaat = muut."};let ut="";function xt(n){n!==ut&&(r("hint").textContent=pt[n],ut=n);for(const f of r("modes").children)f.classList.toggle("auto",f.dataset.m===n),f.classList.toggle("locked",f.dataset.m===W);r("strumPanel").classList.toggle("hidden",n!=="strum"),r("chordPanel").classList.toggle("hidden",!(n==="chord"||n==="strum")),r("tunePanel").classList.toggle("hidden",n==="strum");const t=r("beatPanel"),l=r("app");n==="beat"&&t.previousElementSibling!==r("chordPanel")?l.insertBefore(t,r("chordPanel").nextSibling):n!=="beat"&&t!==l.lastElementChild&&l.appendChild(t)}function bt(n,t,l){const f=r("tunePanel");if(!n){r("note").innerHTML="\u2013<small>kieli</small>",r("cents").textContent="\u2013 c",r("verdict").textContent="Soita yksi kieli",r("target").textContent="\u2013",f.classList.remove("in-tune"),mt(null);return}const e=nearestString(n);V=e;const s=centsOff(n,e.hz);r("hz").textContent=n.toFixed(2),(l==="single"||l==="beat")&&(r("pitches").textContent=n.toFixed(1)),r("note").innerHTML=`${e.fi}<small>${e.num}. kieli</small>`,r("cents").textContent=`${s>=0?"+":"\u2212"}${Math.abs(s).toFixed(1)} c`,r("target").textContent=`${e.hz.toFixed(2)} Hz (A4 = ${getARef()} Hz)`;const i=Math.abs(s)<=IN_TUNE_CENTS;r("verdict").textContent=i?"\u2713 VIREESS\xC4":s<0?"\u25B2 Liian matala \u2013 kirist\xE4":"\u25BC Liian korkea \u2013 l\xF6ys\xE4\xE4",r("verdict").style.color=i?"":Math.abs(s)<15?"var(--warn)":"var(--bad)",r("cents").style.color=i?"":Math.abs(s)<15?"var(--warn)":"var(--bad)",f.classList.toggle("in-tune",i),mt(s)}function mt(n){const{g:t,w:l,h:f,dpr:e}=N.meter;t.clearRect(0,0,l,f);const s=c=>l/2+Math.max(-50,Math.min(50,c))/50*(l/2-10*e);t.fillStyle="#3fb95033",t.fillRect(s(-IN_TUNE_CENTS),0,s(IN_TUNE_CENTS)-s(-IN_TUNE_CENTS),f),t.strokeStyle="#30363d",t.fillStyle="#8b949e",t.font=`${10*e}px -apple-system, sans-serif`,t.textAlign="center";for(let c=-50;c<=50;c+=10)t.beginPath(),t.moveTo(s(c),f*.55),t.lineTo(s(c),f*(c%50===0||c===0?.15:.35)),t.stroke(),(c%25===0||c===0)&&t.fillText((c>0?"+":"")+c,s(c),f-3*e);if(n==null)return;const i=Math.abs(n)<=IN_TUNE_CENTS;t.fillStyle=i?"#3fb950":Math.abs(n)<15?"#d29922":"#f85149";const o=s(n);t.beginPath(),t.moveTo(o,f*.62),t.lineTo(o-7*e,f*.05),t.lineTo(o+7*e,f*.05),t.closePath(),t.fill()}function kt(n,t){if(!A||t-H>3e3)return;const l=r("strumList").children;let f=0;A.strings.forEach((s,i)=>{const o=l[i],c=o.querySelector("i"),d=o.querySelector(".c");if(s.ok){f++;const a=s.cents,x=Math.abs(a)<=IN_TUNE_CENTS+2?"#3fb950":Math.abs(a)<15?"#d29922":"#f85149";c.style.top=`${50-Math.max(-48,Math.min(48,a))}%`,c.style.background=x,d.textContent=`${a>=0?"+":"\u2212"}${Math.abs(a).toFixed(0)}`,d.style.color=x,o.querySelector(".n").style.color=x}else d.textContent="\u2013",d.style.color="",c.style.background="transparent",o.querySelector(".n").style.color="#8b949e"});const e=f===6&&A.strings.every(s=>Math.abs(s.cents)<=IN_TUNE_CENTS+2);r("strumInfo").textContent=e?"\u2713 Kaikki kielet vireess\xE4":`${f}/6 kielt\xE4 tunnistettu \xB7 viiva keskell\xE4 = vireess\xE4`,r("strumInfo").style.color=e?"var(--ok)":"",n==="strum"&&(r("pitches").textContent=A.strings.filter(s=>s.ok).map(s=>s.hz.toFixed(1)).join(" "))}function St(n,t){if(t-H>3e3){H&&r("chord").textContent&&(r("chord").textContent="",r("chordNotes").textContent="");return}I&&(r("chord").textContent=I.name),n==="chord"?(r("pitches").textContent=G.map(l=>l.hz.toFixed(1)).join(" "),r("chordNotes").textContent=I?"S\xE4velet: "+I.pcs.map(l=>DSP.NOTE_NAMES[l]).join(" \u2013 "):G.map(l=>DSP.noteName(l.hz)).join(" ")):n==="strum"&&(r("chordNotes").textContent="")}function vt(n){const{g:t,w:l,h:f,dpr:e}=N.beatEnv;t.clearRect(0,0,l,f);const s=st,i=s&&s.valid&&n-Q<2500;if(i?(r("beat").textContent=s.hz.toFixed(2),r("beatInfo").textContent=s.hz<.5?"Melkein samassa vireess\xE4":"Huojuu \u2013 kierr\xE4 tappia, kunnes huojunta hidastuu ja katoaa"):s&&n-Q>2500&&s.depth<.1&&U&&n-U<1e3&&(r("beat").textContent="0",r("beatInfo").textContent="Ei huojuntaa"),!s)return;{const a=N.envTrace,g=s.env;a.g.clearRect(0,0,a.w,a.h);let x=1e-12;for(const p of g)x=Math.max(x,p);a.g.beginPath();for(let p=0;p<g.length;p++){const E=p/(g.length-1)*a.w,b=a.h-3*a.dpr-(a.h-6*a.dpr)*g[p]/x;p?a.g.lineTo(E,b):a.g.moveTo(E,b)}a.g.strokeStyle=i?"#e3b341":"#8b949e",a.g.lineWidth=1.5*a.dpr,a.g.stroke(),a.g.lineWidth=1}const o=s.spec;let c=0;for(const a of o)c=Math.max(c,a);const d=a=>(a-.3)/(8-.3)*l;t.strokeStyle="#30363d",t.fillStyle="#8b949e",t.font=`${10*e}px sans-serif`,t.textAlign="center";for(let a=1;a<=8;a++)t.beginPath(),t.moveTo(d(a),0),t.lineTo(d(a),f-12*e),t.stroke(),t.fillText(a+" Hz",d(a)-(a===8?12*e:0),f-2*e);if(t.beginPath(),o.forEach((a,g)=>{const x=d(s.fLo+g*s.step),p=(f-14*e)*(1-a/(c||1))+2*e;g?t.lineTo(x,p):t.moveTo(x,p)}),t.strokeStyle=i?"#e3b341":"#8b949e",t.lineWidth=2*e,t.stroke(),t.lineWidth=1,i){const a=d(s.hz);t.strokeStyle="#f85149",t.setLineDash([4*e,3*e]),t.beginPath(),t.moveTo(a,0),t.lineTo(a,f-12*e),t.stroke(),t.setLineDash([]),t.fillStyle="#f85149",t.textAlign="left",t.fillText(s.hz.toFixed(2)+" Hz",a+4*e,12*e)}}function Mt(n,t,l,f){const{g:e,w:s,h:i,dpr:o}=N.spectrum;e.clearRect(0,0,s,i);const c=v.binHz(),d=14*o,a=i-14*o;let g=1e-9;for(let u=Math.floor(O/c);u<D/c;u++)g=Math.max(g,n[u]);Y=Math.max(g,Y*.99,2e-4),g=Y;const x=u=>{const k=20*Math.log10(u/g+1e-9);return d+(a-d)*Math.min(1,-k/70)};e.font=`${9*o}px sans-serif`,e.textAlign="center";for(const u of[100,200,300,500,700,1e3]){const k=nt(u,s);e.strokeStyle="#1f2630",e.beginPath(),e.moveTo(k,d),e.lineTo(k,a),e.stroke(),e.fillStyle="#6e7681",e.fillText(u+" Hz",k,i-3*o)}for(const u of STRINGS){const k=nt(u.hz,s),S=V===u&&t;e.strokeStyle=S?"#3fb950":"#3fb95066",e.setLineDash([3*o,3*o]),e.beginPath(),e.moveTo(k,d),e.lineTo(k,a),e.stroke(),e.setLineDash([]),e.fillStyle=S?"#3fb950":"#3fb950aa",e.font=`bold ${11*o}px sans-serif`,e.fillText(u.fi,k,11*o)}const p=e.createLinearGradient(0,d,0,a);p.addColorStop(0,"#58a6ffcc"),p.addColorStop(1,"#58a6ff11"),e.beginPath(),e.moveTo(0,a);const E=Math.log(D/O);for(let u=0;u<s;u++){const k=O*Math.exp(E*u/s),S=O*Math.exp(E*(u+1)/s);let C=0;for(let h=Math.floor(k/c);h<=Math.ceil(S/c);h++)C=Math.max(C,n[h]);e.lineTo(u,x(C))}e.lineTo(s,a),e.closePath(),e.fillStyle=p,e.fill(),e.strokeStyle="#79c0ff",e.lineWidth=1.2*o,e.stroke(),e.lineWidth=1;const b=[],F=f-H<3e3;l==="strum"&&A&&F?A.strings.forEach((u,k)=>{u.ok&&b.push({f:u.hz,col:at[k],label:u.string.fi})}):l==="chord"&&F?G.forEach((u,k)=>{const S=(Math.round(DSP.midiOf(u.hz))%12+12)%12,C=I&&I.pcs.includes(S);b.push({f:u.hz,col:C?at[I.pcs.indexOf(S)]:"#8b949e",label:DSP.noteName(u.hz)})}):t&&b.push({f:t,col:"#ff7b72",label:""}),b.forEach((u,k)=>{for(let S=1;S<=10;S++){const C=u.f*S;if(C>D)break;const h=nt(C,s);e.strokeStyle=u.col,e.globalAlpha=S===1?1:.55,e.lineWidth=(S===1?2:1)*o,e.beginPath(),e.moveTo(h,d+k%3*4*o),e.lineTo(h,a),e.stroke(),e.fillStyle=u.col,e.font=`${9*o}px sans-serif`;const w=S===1?u.label||"1\xD7":b.length<=2||S<=3?S+"\xD7":"";w&&e.fillText(w,h,d+10*o+k%3*10*o)}e.globalAlpha=1,e.lineWidth=1}),r("specInfo").textContent=b.length>1?`${b.length} kursoriperhett\xE4`:t?`f\u2080 ${t.toFixed(2)} Hz`:""}function Tt(n,t,l,f){const e=N.zoom,s=N.waterfall,{g:i,w:o,h:c,dpr:d}=e;i.clearRect(0,0,o,c);const a=t?nearestString(t):V,g=h=>o/2+h/T*(o/2);i.font=`${9*d}px sans-serif`,i.textAlign="center";const x=T>=100?25:T>=50?10:5;for(let h=-T;h<=T;h+=x)i.strokeStyle=h===0?"#3fb950":"#1f2630",i.lineWidth=(h===0?2:1)*d,i.beginPath(),i.moveTo(g(h),0),i.lineTo(g(h),c-12*d),i.stroke(),i.fillStyle="#6e7681",(h%(x*2)===0||h===0)&&i.fillText((h>0?"+":"")+h+" c",Math.min(o-14*d,Math.max(14*d,g(h))),c-2*d);i.lineWidth=1,i.fillStyle="#3fb95022",i.fillRect(g(-IN_TUNE_CENTS),0,g(IN_TUNE_CENTS)-g(-IN_TUNE_CENTS),c-12*d);const p=new Float32Array(o);if(a){const h=v.binHz();let w=1,P=0;for(let m=1;m<=3;m++){const M=v.peakNear(a.hz*m,Math.max(60,T));M&&M.amp>P&&(P=M.amp,w=m)}let R=1e-9;for(let m=0;m<o;m++){const M=(m-o/2)/(o/2)*T,z=a.hz*w*Math.pow(2,M/1200)/h,B=Math.floor(z),K=z-B;p[m]=n[B]*(1-K)+n[B+1]*K,R=Math.max(R,p[m])}X=Math.max(R,P,X*.985,3e-4);const _=X;i.beginPath(),i.moveTo(0,c-12*d);for(let m=0;m<o;m++)i.lineTo(m,(c-14*d)*(1-p[m]/_)+2*d);i.lineTo(o,c-12*d),i.closePath(),i.fillStyle="#58a6ff55",i.fill(),i.strokeStyle="#79c0ff",i.lineWidth=1.5*d,i.stroke(),i.lineWidth=1;for(let m=0;m<o;m++)p[m]/=_;if(t){const m=centsOff(t,a.hz),M=g(Math.max(-T,Math.min(T,m)));i.strokeStyle="#ff7b72",i.lineWidth=2*d,i.beginPath(),i.moveTo(M,0),i.lineTo(M,c-12*d),i.stroke(),i.lineWidth=1}r("zoomInfo").textContent=`${a.fi} (${a.num}. kieli) \xB7 \xB1${T} c \xB7 ${w}. osas\xE4vel`}const E=s.g,b=s.w;E.drawImage(s.c,0,0,b,s.h-2,0,2,b,s.h-2);const F=l==="strum"&&f-H<3e3,u=new Float32Array(b),k=[];if(F){const h=v.binHz(),w=b/6;STRINGS.forEach((P,R)=>{let _=0;const m=Math.round(R*w),M=Math.round((R+1)*w);for(let z=m;z<M;z++){const B=((z-m)/(M-m)-.5)*100,K=P.hz*Math.pow(2,B/1200)/h,ot=Math.floor(K),gt=K-ot;u[z]=n[ot]*(1-gt)+n[ot+1]*gt,_=Math.max(_,u[z])}tt[R]=Math.max(_,tt[R]*.985,3e-4);for(let z=m;z<M;z++)u[z]/=tt[R];k.push(m+M>>1,m)})}else{for(let h=0;h<b;h++)u[h]=(t||a)&&p[Math.floor(h*o/b)]||0;k.push(b>>1)}const S=F?"S"+STRINGS.map(h=>h.fi).join(""):"Z"+T;S!==ct&&(ct=S,r("wfLabels").innerHTML=F?STRINGS.map(h=>`<span>${h.fi} \xB150 c</span>`).join(""):`<span style="text-align:left">\u2212${T} c (matala)</span><span>tavoite</span><span style="text-align:right">+${T} c (korkea)</span>`);const C=E.createImageData(b,2);for(let h=0;h<b;h++){const w=Math.pow(Math.min(1,u[h]),.6),P=Math.round(255*Math.min(1,w*1.6)),R=Math.round(255*Math.max(0,w*1.4-.4)),_=Math.round(90+120*w*(1-w));for(let m=0;m<2;m++){const M=(m*b+h)*4;C.data[M]=P,C.data[M+1]=R,C.data[M+2]=_,C.data[M+3]=255}}E.putImageData(C,0,0),k.forEach((h,w)=>{const P=F&&w%2===1;E.fillStyle=P?"#30363d":"#3fb950cc",E.fillRect(h-1,0,P?1:2,2)})}})();
+// Guitar tuner UI: microphone -> ring buffer -> analysis -> live spectrum, cursors, meters.
+(function () {
+  const $ = id => document.getElementById(id);
+  const statusEl = $('status');
+  const COLORS = ['#58a6ff', '#f778ba', '#e3b341', '#56d364', '#bc8cff', '#ff7b72'];
+  const F_LO = 60;
+  let F_HI = 1400, ZR = 50; // spectrum upper limit (tap to toggle) and zoom half-range in cents (tap to cycle)
+
+  let ctx = null, an = null, running = false;
+  let lockedMode = null, autoMode = 'single';
+  const hist = [];          // recent f0 values for median smoothing
+  let shownF = 0, lastGood = 0, lastString = null;
+  let beatRes = null, lastBeatT = 0, beatHold = 0;
+  let poly = [], strum = null, chord = null, polyHold = 0;
+  let lastPolyT = 0, frame = 0, zoomRef = 1e-6, specRef = 2e-4, wfStrumShown = null;
+  const stripRef = new Array(6).fill(3e-4);
+
+  // ---------- start ----------
+  $('start').addEventListener('click', start);
+  async function start() {
+    if (running) return;
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      ctx = new AC();               // created inside the tap (iOS)
+      ctx.resume();
+      let stream = null, src;
+      const wav = new URLSearchParams(location.search).get('wav');
+      if (wav && /^[\w+-]+$/.test(wav)) {
+        // offline demo/test: analyse a file from test-audio/ instead of the microphone (not played aloud)
+        const el = new Audio('test-audio/' + wav + '.wav');
+        el.loop = true;
+        src = ctx.createMediaElementSource(el);
+        el.play();
+      } else {
+        stream = await navigator.mediaDevices.getUserMedia({
+          audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
+        });
+        src = ctx.createMediaStreamSource(stream);
+      }
+      await ctx.resume();
+      an = new DSP.Analyzer(ctx.sampleRate);
+      const proc = ctx.createScriptProcessor(2048, 1, 1);
+      proc.onaudioprocess = e => an.push(e.inputBuffer.getChannelData(0));
+      const mute = ctx.createGain();
+      mute.gain.value = 0;
+      src.connect(proc); proc.connect(mute); mute.connect(ctx.destination);
+      window._keep = { stream, src, proc, mute };
+      running = true;
+      $('startWrap').classList.add('hidden');
+      $('app').classList.remove('hidden');
+      statusEl.textContent = `Mikrofoni päällä (${ctx.sampleRate} Hz). Soita kieltä.`;
+      setupCanvases();
+      requestAnimationFrame(loop);
+    } catch (err) {
+      statusEl.textContent = `Mikrofonia ei saatu: ${err.message}`;
+      $('startWrap').appendChild(statusEl);
+    }
+  }
+  if (/[?&]wav=/.test(location.search) && /[?&]auto/.test(location.search)) setTimeout(start, 100);
+  document.addEventListener('visibilitychange', () => { if (ctx && !document.hidden) ctx.resume(); });
+  document.addEventListener('touchend', () => { if (ctx && ctx.state !== 'running') ctx.resume(); });
+
+  // mode chips: tap to lock, tap again for automatic
+  $('modes').addEventListener('click', e => {
+    const m = e.target.dataset && e.target.dataset.m;
+    if (!m) return;
+    lockedMode = lockedMode === m ? null : m;
+  });
+
+  // ---------- settings: reference A and tuning ----------
+  function applySettings(a, t) {
+    setTuning(a, t);
+    $('aRef').value = getARef();
+    $('tuningSel').value = getTuning();
+    try { localStorage.setItem('tunerSettings', JSON.stringify({ a: getARef(), t: getTuning() })); } catch (e) {}
+    hist.length = 0; shownF = 0; lastString = null;
+    if (running) setupCanvases(); // rebuild strum cells with the new string names
+  }
+  try {
+    const sv = JSON.parse(localStorage.getItem('tunerSettings') || 'null');
+    if (sv) applySettings(+sv.a, sv.t);
+  } catch (e) {}
+  $('tuningSel').addEventListener('change', e => applySettings(getARef(), e.target.value));
+  $('aRef').addEventListener('change', e => {
+    const v = Math.round(+e.target.value);
+    applySettings(v >= 400 && v <= 480 ? v : getARef(), getTuning());
+  });
+  $('aDown').addEventListener('click', () => applySettings(getARef() - 1, getTuning()));
+  $('aUp').addEventListener('click', () => applySettings(getARef() + 1, getTuning()));
+
+  // ---------- canvases ----------
+  const cv = {};
+  function sizeCanvas(id) {
+    const c = $(id);
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const cw = c.clientWidth, ch = c.clientHeight;
+    if (cv[id] && (cv[id].cw === cw || !cw)) return;
+    c.width = Math.max(1, Math.round(cw * dpr));
+    c.height = Math.max(1, Math.round(ch * dpr));
+    cv[id] = { c, g: c.getContext('2d'), w: c.width, h: c.height, dpr, cw };
+  }
+  function setupCanvases() {
+    for (const id of ['meter', 'spectrum', 'zoom', 'waterfall', 'beatEnv', 'envTrace']) { if (cv[id]) cv[id].cw = -1; sizeCanvas(id); }
+    // strum cells
+    const list = $('strumList');
+    list.innerHTML = '';
+    for (const s of STRINGS) {
+      const d = document.createElement('div');
+      d.className = 'sc';
+      d.innerHTML = `<div class="n">${s.fi}</div><div class="bar"><i></i></div><div class="c">–</div>`;
+      list.appendChild(d);
+    }
+  }
+  $('zoom').addEventListener('click', () => { ZR = ZR === 50 ? 20 : ZR === 20 ? 100 : 50; });
+  $('spectrum').addEventListener('click', () => { F_HI = F_HI === 1400 ? 420 : 1400; });
+  window.addEventListener('resize', () => { if (running) setupCanvases(); });
+
+  const xOfHz = (f, w) => w * Math.log(f / F_LO) / Math.log(F_HI / F_LO);
+
+  // ---------- main loop ----------
+  function loop(t) {
+    requestAnimationFrame(loop);
+    if (!an || an.filled < 16384) return;
+    const m = an.mpm();
+    const now = performance.now();
+
+    // polyphonic analysis (a few times per second)
+    if (now - lastPolyT > 120) {
+      lastPolyT = now;
+      an.computeSpectrum('long');
+      const p = an.polyNotes(6);
+      const st = an.strumStrings();
+      const loud = m.rms > 0.0015;
+      const base = p.length ? p[0].hz : 0;
+      const nonHarm = p.filter(n => { const r = n.hz / base; return Math.abs(r - Math.round(r)) > 0.03 * Math.round(r); }).length;
+      if (loud && p.length >= 3 && (m.clarity < 0.7 || nonHarm >= 2 || (nonHarm >= 1 && m.clarity < 0.9))) {
+        poly = p; strum = st; chord = DSP.Analyzer.chordOf(p); polyHold = now;
+        const onString = p.filter(n => STRINGS.some(s => Math.abs(centsOff(n.hz, s.hz)) < 50)).length;
+        autoMode = (onString / p.length >= 0.75 && st.strings.filter(r => r.ok).length >= 4) ? 'strum' : 'chord';
+      } else if (loud && p.length >= 2 && (lockedMode === 'strum' || lockedMode === 'chord')) {
+        poly = p; strum = st; chord = DSP.Analyzer.chordOf(p); polyHold = now;
+      } else if (now - polyHold > 1500) {
+        if (autoMode === 'strum' || autoMode === 'chord') autoMode = 'single';
+      }
+    }
+
+    const mag = an.computeSpectrum('short');
+    if ((frame & 7) === 0) {
+      const db = 20 * Math.log10(m.rms + 1e-9);
+      const bars = Math.max(0, Math.min(10, Math.round((db + 70) / 5)));
+      statusEl.textContent = `Mikrofoni ${'▮'.repeat(bars)}${'▯'.repeat(10 - bars)} ${db.toFixed(0)} dB · ${ctx.sampleRate} Hz` +
+        (lockedMode ? ' · tila lukittu (napauta uudelleen = auto)' : ' · tila: automaattinen');
+    }
+
+    // single pitch
+    let f0 = 0;
+    if (m.hz > 0 && m.clarity > 0.75 && m.rms > 0.0008 && m.hz > 65 && m.hz < 1000) {
+      let fc = m.hz;
+      // octave guard: a weak fundamental can make the period detector lock onto the 2nd partial
+      if (fc / 2 >= 72) {
+        const pf = an.peakNear(fc, 30), p1 = an.peakNear(fc / 2, 30), p3 = an.peakNear(fc * 1.5, 30);
+        if (pf && p1 && p3 && p1.amp > 0.1 * pf.amp && p3.amp > 0.1 * pf.amp) fc /= 2;
+      }
+      f0 = an.refine(fc);
+      hist.push(f0); if (hist.length > 5) hist.shift();
+      const sorted = hist.slice().sort((a, b) => a - b);
+      const med = sorted[sorted.length >> 1];
+      if (!shownF || Math.abs(centsOff(med, shownF)) > 30) shownF = med;
+      else shownF += 0.35 * (med - shownF);
+      lastGood = now;
+    } else if (now - lastGood > 300) {
+      hist.length = 0;
+    }
+    const fresh = now - lastGood < 1500;
+
+    // beat (every 250 ms)
+    if (now - lastBeatT > 250) {
+      lastBeatT = now;
+      const fb = (autoMode === 'strum' || autoMode === 'chord') ? 0 : f0;
+      const r = fb ? an.beat(fb, 4) : null;
+      if (r) { beatRes = r; if (r.valid) { beatHold = now; if (autoMode === 'single') autoMode = 'beat'; } }
+      if (now - beatHold > 2500 && autoMode === 'beat') autoMode = 'single';
+    }
+
+    const mode = lockedMode || autoMode;
+    updateModes(mode);
+    if ((frame++ & 15) === 0) for (const id in cv) sizeCanvas(id);
+    updateTune(fresh ? shownF : 0, fresh, mode);
+    updateStrum(mode, now);
+    updateChord(mode, now);
+    updateBeat(now);
+    drawSpectrum(mag, fresh ? shownF : 0, mode, now);
+    drawZoom(mag, fresh ? shownF : 0, mode, now);
+  }
+
+  const HINTS = {
+    single: 'Soita yksi kieli. ▲ = kiristä, ▼ = löysää, vihreä = vireessä (±3 c).',
+    beat: 'Kaksi kieltä samalla sävelellä: huojunta (Hz) hidastuu ja katoaa, kun kielet ovat samassa vireessä.',
+    strum: 'Rämpytä kaikki kuusi kieltä: jokaisen kielen poikkeama näkyy erikseen, ja spektrissä on kuusi kursoriperhettä.',
+    chord: 'Sointu: nimi ja sävelet. Värilliset kursorit = soinnun sävelet, harmaat = muut.',
+  };
+  let lastHintMode = '';
+  function updateModes(mode) {
+    if (mode !== lastHintMode) { $('hint').textContent = HINTS[mode]; lastHintMode = mode; }
+    for (const b of $('modes').children) {
+      b.classList.toggle('auto', b.dataset.m === mode);
+      b.classList.toggle('locked', b.dataset.m === lockedMode);
+    }
+    $('strumPanel').classList.toggle('hidden', mode !== 'strum');
+    $('chordPanel').classList.toggle('hidden', !(mode === 'chord' || mode === 'strum'));
+    $('tunePanel').classList.toggle('hidden', mode === 'strum');
+    // in beat mode, bring the beat panel right under the tuner
+    const bp = $('beatPanel'), app = $('app');
+    if (mode === 'beat' && bp.previousElementSibling !== $('chordPanel')) app.insertBefore(bp, $('chordPanel').nextSibling);
+    else if (mode !== 'beat' && bp !== app.lastElementChild) app.appendChild(bp);
+  }
+
+  // ---------- single string ----------
+  function updateTune(f, fresh, mode) {
+    const panel = $('tunePanel');
+    if (!f) {
+      $('note').innerHTML = '–<small>kieli</small>';
+      $('cents').textContent = '– c';
+      $('verdict').textContent = 'Soita yksi kieli';
+      $('target').textContent = '–';
+      panel.classList.remove('in-tune');
+      drawMeter(null);
+      return;
+    }
+    const s = nearestString(f);
+    lastString = s;
+    const c = centsOff(f, s.hz);
+    $('hz').textContent = f.toFixed(2);
+    if (mode === 'single' || mode === 'beat') $('pitches').textContent = f.toFixed(1);
+    $('note').innerHTML = `${s.fi}<small>${s.num}. kieli</small>`;
+    $('cents').textContent = `${c >= 0 ? '+' : '−'}${Math.abs(c).toFixed(1)} c`;
+    $('target').textContent = `${s.hz.toFixed(2)} Hz (A4 = ${getARef()} Hz)`;
+    const ok = Math.abs(c) <= IN_TUNE_CENTS;
+    $('verdict').textContent = ok ? '✓ VIREESSÄ' : (c < 0 ? '▲ Liian matala – kiristä' : '▼ Liian korkea – löysää');
+    $('verdict').style.color = ok ? '' : (Math.abs(c) < 15 ? 'var(--warn)' : 'var(--bad)');
+    $('cents').style.color = ok ? '' : (Math.abs(c) < 15 ? 'var(--warn)' : 'var(--bad)');
+    panel.classList.toggle('in-tune', ok);
+    drawMeter(c);
+  }
+
+  function drawMeter(c) {
+    const { g, w, h, dpr } = cv.meter;
+    g.clearRect(0, 0, w, h);
+    const xc = v => w / 2 + (Math.max(-50, Math.min(50, v)) / 50) * (w / 2 - 10 * dpr);
+    g.fillStyle = '#3fb95033';
+    g.fillRect(xc(-IN_TUNE_CENTS), 0, xc(IN_TUNE_CENTS) - xc(-IN_TUNE_CENTS), h);
+    g.strokeStyle = '#30363d'; g.fillStyle = '#8b949e';
+    g.font = `${10 * dpr}px -apple-system, sans-serif`; g.textAlign = 'center';
+    for (let v = -50; v <= 50; v += 10) {
+      g.beginPath(); g.moveTo(xc(v), h * 0.55); g.lineTo(xc(v), h * (v % 50 === 0 || v === 0 ? 0.15 : 0.35)); g.stroke();
+      if (v % 25 === 0 || v === 0) g.fillText((v > 0 ? '+' : '') + v, xc(v), h - 3 * dpr);
+    }
+    if (c == null) return;
+    const ok = Math.abs(c) <= IN_TUNE_CENTS;
+    g.fillStyle = ok ? '#3fb950' : (Math.abs(c) < 15 ? '#d29922' : '#f85149');
+    const x = xc(c);
+    g.beginPath(); g.moveTo(x, h * 0.62); g.lineTo(x - 7 * dpr, h * 0.05); g.lineTo(x + 7 * dpr, h * 0.05); g.closePath(); g.fill();
+  }
+
+  // ---------- strum ----------
+  function updateStrum(mode, now) {
+    if (!strum || now - polyHold > 3000) return;
+    const cells = $('strumList').children;
+    let n = 0;
+    strum.strings.forEach((r, i) => {
+      const cell = cells[i];
+      const bar = cell.querySelector('i'), lab = cell.querySelector('.c');
+      if (r.ok) {
+        n++;
+        const c = r.cents;
+        const ok = Math.abs(c) <= IN_TUNE_CENTS + 2;
+        const col = ok ? '#3fb950' : (Math.abs(c) < 15 ? '#d29922' : '#f85149');
+        bar.style.top = `${50 - Math.max(-48, Math.min(48, c))}%`;
+        bar.style.background = col;
+        lab.textContent = `${c >= 0 ? '+' : '−'}${Math.abs(c).toFixed(0)}`;
+        lab.style.color = col;
+        cell.querySelector('.n').style.color = col;
+      } else {
+        lab.textContent = '–'; lab.style.color = ''; bar.style.background = 'transparent';
+        cell.querySelector('.n').style.color = '#8b949e';
+      }
+    });
+    const allOk = n === 6 && strum.strings.every(r => Math.abs(r.cents) <= IN_TUNE_CENTS + 2);
+    $('strumInfo').textContent = allOk ? '✓ Kaikki kielet vireessä' : `${n}/6 kieltä tunnistettu · viiva keskellä = vireessä`;
+    $('strumInfo').style.color = allOk ? 'var(--ok)' : '';
+    if (mode === 'strum') {
+      $('pitches').textContent = strum.strings.filter(r => r.ok).map(r => r.hz.toFixed(1)).join(' ');
+    }
+  }
+
+  // ---------- chord ----------
+  function updateChord(mode, now) {
+    if (now - polyHold > 3000) {
+      if (polyHold && $('chord').textContent) { $('chord').textContent = ''; $('chordNotes').textContent = ''; }
+      return;
+    }
+    if (chord) $('chord').textContent = chord.name;
+    if (mode === 'chord') {
+      $('pitches').textContent = poly.map(n => n.hz.toFixed(1)).join(' ');
+      $('chordNotes').textContent = chord ? 'Sävelet: ' + chord.pcs.map(pc => DSP.NOTE_NAMES[pc]).join(' – ') : poly.map(n => DSP.noteName(n.hz)).join(' ');
+    } else if (mode === 'strum') {
+      $('chordNotes').textContent = '';
+    }
+  }
+
+  // ---------- beat ----------
+  function updateBeat(now) {
+    const { g, w, h, dpr } = cv.beatEnv;
+    g.clearRect(0, 0, w, h);
+    const r = beatRes;
+    const live = r && r.valid && now - beatHold < 2500;
+    if (live) {
+      $('beat').textContent = r.hz.toFixed(2);
+      $('beatInfo').textContent = r.hz < 0.5 ? 'Melkein samassa vireessä' : 'Huojuu – kierrä tappia, kunnes huojunta hidastuu ja katoaa';
+    } else if (r && now - beatHold > 2500 && r.depth < 0.1 && lastGood && now - lastGood < 1000) {
+      $('beat').textContent = '0';
+      $('beatInfo').textContent = 'Ei huojuntaa';
+    }
+    if (!r) return;
+    {
+      const t = cv.envTrace, e = r.env;
+      t.g.clearRect(0, 0, t.w, t.h);
+      let mx = 1e-12; for (const v of e) mx = Math.max(mx, v);
+      t.g.beginPath();
+      for (let i = 0; i < e.length; i++) {
+        const x = i / (e.length - 1) * t.w, y = t.h - 3 * t.dpr - (t.h - 6 * t.dpr) * e[i] / mx;
+        i ? t.g.lineTo(x, y) : t.g.moveTo(x, y);
+      }
+      t.g.strokeStyle = live ? '#e3b341' : '#8b949e'; t.g.lineWidth = 1.5 * t.dpr; t.g.stroke(); t.g.lineWidth = 1;
+    }
+    const spec = r.spec;
+    let mx = 0; for (const v of spec) mx = Math.max(mx, v);
+    const xf = f => (f - 0.3) / (8 - 0.3) * w;
+    g.strokeStyle = '#30363d'; g.fillStyle = '#8b949e'; g.font = `${10 * dpr}px sans-serif`; g.textAlign = 'center';
+    for (let f = 1; f <= 8; f++) { g.beginPath(); g.moveTo(xf(f), 0); g.lineTo(xf(f), h - 12 * dpr); g.stroke(); g.fillText(f + ' Hz', xf(f) - (f === 8 ? 12 * dpr : 0), h - 2 * dpr); }
+    g.beginPath();
+    spec.forEach((v, i) => {
+      const x = xf(r.fLo + i * r.step), y = (h - 14 * dpr) * (1 - v / (mx || 1)) + 2 * dpr;
+      i ? g.lineTo(x, y) : g.moveTo(x, y);
+    });
+    g.strokeStyle = live ? '#e3b341' : '#8b949e'; g.lineWidth = 2 * dpr; g.stroke(); g.lineWidth = 1;
+    if (live) {
+      const x = xf(r.hz);
+      g.strokeStyle = '#f85149'; g.setLineDash([4 * dpr, 3 * dpr]);
+      g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h - 12 * dpr); g.stroke(); g.setLineDash([]);
+      g.fillStyle = '#f85149'; g.textAlign = 'left'; g.fillText(r.hz.toFixed(2) + ' Hz', x + 4 * dpr, 12 * dpr);
+    }
+  }
+
+  // ---------- spectrum ----------
+  function drawSpectrum(mag, f, mode, now) {
+    const { g, w, h, dpr } = cv.spectrum;
+    g.clearRect(0, 0, w, h);
+    const bw = an.binHz();
+    const top = 14 * dpr, bot = h - 14 * dpr;
+    let gmax = 1e-9;
+    for (let i = Math.floor(F_LO / bw); i < F_HI / bw; i++) gmax = Math.max(gmax, mag[i]);
+    specRef = Math.max(gmax, specRef * 0.99, 2e-4);
+    gmax = specRef;
+    const yOf = v => { const db = 20 * Math.log10(v / gmax + 1e-9); return top + (bot - top) * Math.min(1, -db / 70); };
+    // grid
+    g.font = `${9 * dpr}px sans-serif`; g.textAlign = 'center';
+    for (const fr of [100, 200, 300, 500, 700, 1000]) {
+      const x = xOfHz(fr, w);
+      g.strokeStyle = '#1f2630'; g.beginPath(); g.moveTo(x, top); g.lineTo(x, bot); g.stroke();
+      g.fillStyle = '#6e7681'; g.fillText(fr + ' Hz', x, h - 3 * dpr);
+    }
+    // target marks
+    for (const s of STRINGS) {
+      const x = xOfHz(s.hz, w);
+      const near = lastString === s && f;
+      g.strokeStyle = near ? '#3fb950' : '#3fb95066'; g.setLineDash([3 * dpr, 3 * dpr]);
+      g.beginPath(); g.moveTo(x, top); g.lineTo(x, bot); g.stroke(); g.setLineDash([]);
+      g.fillStyle = near ? '#3fb950' : '#3fb950aa'; g.font = `bold ${11 * dpr}px sans-serif`;
+      g.fillText(s.fi, x, 11 * dpr);
+    }
+    // spectrum trace (max per pixel column)
+    const grad = g.createLinearGradient(0, top, 0, bot);
+    grad.addColorStop(0, '#58a6ffcc'); grad.addColorStop(1, '#58a6ff11');
+    g.beginPath(); g.moveTo(0, bot);
+    const lf = Math.log(F_HI / F_LO);
+    for (let x = 0; x < w; x++) {
+      const f1 = F_LO * Math.exp(lf * x / w), f2 = F_LO * Math.exp(lf * (x + 1) / w);
+      let v = 0;
+      for (let i = Math.floor(f1 / bw); i <= Math.ceil(f2 / bw); i++) v = Math.max(v, mag[i]);
+      g.lineTo(x, yOf(v));
+    }
+    g.lineTo(w, bot); g.closePath(); g.fillStyle = grad; g.fill();
+    g.strokeStyle = '#79c0ff'; g.lineWidth = 1.2 * dpr; g.stroke(); g.lineWidth = 1;
+
+    // harmonic cursor families
+    const fams = [];
+    const polyLive = now - polyHold < 3000;
+    if (mode === 'strum' && strum && polyLive) strum.strings.forEach((r, i) => { if (r.ok) fams.push({ f: r.hz, col: COLORS[i], label: r.string.fi }); });
+    else if (mode === 'chord' && polyLive) poly.forEach((n, i) => {
+      const pc = ((Math.round(DSP.midiOf(n.hz)) % 12) + 12) % 12;
+      const inChord = chord && chord.pcs.includes(pc);
+      fams.push({ f: n.hz, col: inChord ? COLORS[chord.pcs.indexOf(pc)] : '#8b949e', label: DSP.noteName(n.hz) });
+    });
+    else if (f) fams.push({ f, col: '#ff7b72', label: '' });
+    fams.forEach((fam, fi) => {
+      for (let k = 1; k <= 10; k++) {
+        const fk = fam.f * k;
+        if (fk > F_HI) break;
+        const x = xOfHz(fk, w);
+        g.strokeStyle = fam.col; g.globalAlpha = k === 1 ? 1 : 0.55; g.lineWidth = (k === 1 ? 2 : 1) * dpr;
+        g.beginPath(); g.moveTo(x, top + (fi % 3) * 4 * dpr); g.lineTo(x, bot); g.stroke();
+        g.fillStyle = fam.col; g.font = `${9 * dpr}px sans-serif`;
+        const lab = k === 1 ? (fam.label || '1×') : (fams.length <= 2 || k <= 3 ? k + '×' : '');
+        if (lab) g.fillText(lab, x, top + 10 * dpr + (fi % 3) * 10 * dpr);
+      }
+      g.globalAlpha = 1; g.lineWidth = 1;
+    });
+    $('specInfo').textContent = fams.length > 1 ? `${fams.length} kursoriperhettä` : (f ? `f₀ ${f.toFixed(2)} Hz` : '');
+  }
+
+  // ---------- zoom band + waterfall ----------
+  function drawZoom(mag, f, mode, now) {
+    const z = cv.zoom, fl = cv.waterfall;
+    const { g, w, h, dpr } = z;
+    g.clearRect(0, 0, w, h);
+    const s = f ? nearestString(f) : lastString;
+    const xc = c => w / 2 + c / ZR * (w / 2);
+    // grid
+    g.font = `${9 * dpr}px sans-serif`; g.textAlign = 'center';
+    const stepC = ZR >= 100 ? 25 : ZR >= 50 ? 10 : 5;
+    for (let c = -ZR; c <= ZR; c += stepC) {
+      g.strokeStyle = c === 0 ? '#3fb950' : '#1f2630'; g.lineWidth = (c === 0 ? 2 : 1) * dpr;
+      g.beginPath(); g.moveTo(xc(c), 0); g.lineTo(xc(c), h - 12 * dpr); g.stroke();
+      g.fillStyle = '#6e7681'; if (c % (stepC * 2) === 0 || c === 0) g.fillText((c > 0 ? '+' : '') + c + ' c', Math.min(w - 14 * dpr, Math.max(14 * dpr, xc(c))), h - 2 * dpr);
+    }
+    g.lineWidth = 1;
+    g.fillStyle = '#3fb95022'; g.fillRect(xc(-IN_TUNE_CENTS), 0, xc(IN_TUNE_CENTS) - xc(-IN_TUNE_CENTS), h - 12 * dpr);
+    const row = new Float32Array(w);
+    if (s) {
+      // choose the strongest of the first 3 partials so a weak fundamental still shows
+      const bw = an.binHz();
+      let bestK = 1, bestA = 0;
+      for (let k = 1; k <= 3; k++) {
+        const p = an.peakNear(s.hz * k, Math.max(60, ZR));
+        if (p && p.amp > bestA) { bestA = p.amp; bestK = k; }
+      }
+      let mx = 1e-9;
+      for (let x = 0; x < w; x++) {
+        const c = (x - w / 2) / (w / 2) * ZR;
+        const fb = s.hz * bestK * Math.pow(2, c / 1200) / bw;
+        const i = Math.floor(fb), fr = fb - i;
+        row[x] = mag[i] * (1 - fr) + mag[i + 1] * fr;
+        mx = Math.max(mx, row[x]);
+      }
+      zoomRef = Math.max(mx, bestA, zoomRef * 0.985, 3e-4);
+      const ref = zoomRef;
+      g.beginPath(); g.moveTo(0, h - 12 * dpr);
+      for (let x = 0; x < w; x++) g.lineTo(x, (h - 14 * dpr) * (1 - row[x] / ref) + 2 * dpr);
+      g.lineTo(w, h - 12 * dpr); g.closePath(); g.fillStyle = '#58a6ff55'; g.fill();
+      g.strokeStyle = '#79c0ff'; g.lineWidth = 1.5 * dpr; g.stroke(); g.lineWidth = 1;
+      for (let x = 0; x < w; x++) row[x] /= ref;
+      if (f) {
+        const c = centsOff(f, s.hz);
+        const x = xc(Math.max(-ZR, Math.min(ZR, c)));
+        g.strokeStyle = '#ff7b72'; g.lineWidth = 2 * dpr; g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h - 12 * dpr); g.stroke(); g.lineWidth = 1;
+      }
+      $('zoomInfo').textContent = `${s.fi} (${s.num}. kieli) · ±${ZR} c · ${bestK}. osasävel`;
+    }
+    // waterfall: scroll down by one row. Strum: six strips (+-50 c around each string), else the zoom band.
+    const fg = fl.g, W = fl.w;
+    fg.drawImage(fl.c, 0, 0, W, fl.h - 2, 0, 2, W, fl.h - 2);
+    const strumWf = mode === 'strum' && now - polyHold < 3000;
+    const wrow = new Float32Array(W);
+    const marks = [];
+    if (strumWf) {
+      const bw = an.binHz(), seg = W / 6;
+      STRINGS.forEach((st, si) => {
+        let mx = 0;
+        const x0 = Math.round(si * seg), x1 = Math.round((si + 1) * seg);
+        for (let x = x0; x < x1; x++) {
+          const c = ((x - x0) / (x1 - x0) - 0.5) * 100;
+          const fb = st.hz * Math.pow(2, c / 1200) / bw;
+          const i = Math.floor(fb), fr = fb - i;
+          wrow[x] = mag[i] * (1 - fr) + mag[i + 1] * fr;
+          mx = Math.max(mx, wrow[x]);
+        }
+        stripRef[si] = Math.max(mx, stripRef[si] * 0.985, 3e-4);
+        for (let x = x0; x < x1; x++) wrow[x] /= stripRef[si];
+        marks.push((x0 + x1) >> 1, x0);
+      });
+    } else {
+      for (let x = 0; x < W; x++) wrow[x] = (f || s) ? (row[Math.floor(x * w / W)] || 0) : 0;
+      marks.push(W >> 1);
+    }
+    const wfKey = strumWf ? 'S' + STRINGS.map(st => st.fi).join('') : 'Z' + ZR;
+    if (wfKey !== wfStrumShown) {
+      wfStrumShown = wfKey;
+      $('wfLabels').innerHTML = strumWf
+        ? STRINGS.map(st => `<span>${st.fi} ±50 c</span>`).join('')
+        : `<span style="text-align:left">−${ZR} c (matala)</span><span>tavoite</span><span style="text-align:right">+${ZR} c (korkea)</span>`;
+    }
+    const img = fg.createImageData(W, 2);
+    for (let x = 0; x < W; x++) {
+      const v = Math.pow(Math.min(1, wrow[x]), 0.6);
+      const r = Math.round(255 * Math.min(1, v * 1.6)), gg = Math.round(255 * Math.max(0, v * 1.4 - 0.4)), b = Math.round(90 + 120 * v * (1 - v));
+      for (let y = 0; y < 2; y++) { const o = (y * W + x) * 4; img.data[o] = r; img.data[o + 1] = gg; img.data[o + 2] = b; img.data[o + 3] = 255; }
+    }
+    fg.putImageData(img, 0, 0);
+    marks.forEach((x, i) => {
+      const isEdge = strumWf && i % 2 === 1;
+      fg.fillStyle = isEdge ? '#30363d' : '#3fb950cc';
+      fg.fillRect(x - 1, 0, isEdge ? 1 : 2, 2);
+    });
+  }
+})();

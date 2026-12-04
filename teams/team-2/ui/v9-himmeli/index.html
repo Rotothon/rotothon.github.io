@@ -1,1 +1,65 @@
-<!doctype html><html lang="fi"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob: mediastream:; font-src 'self' data:; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#efe4cf"><meta name="apple-mobile-web-app-capable" content="yes"><title>Himmeli – jouluviritin</title><link rel="stylesheet" href="style.css"></head><body><div class="paper" aria-hidden="true"></div><div class="cutouts" aria-hidden="true"><div class="spruce s1"></div><div class="spruce s2"></div><div class="spruce s3"></div><div class="star st1"></div><div class="star st2"></div></div><canvas id="snow" aria-hidden="true"></canvas><main id="app"><header class="top"><div><h1>Himmeli</h1><p id="mode-label">Paperinen jouluviritin</p></div><div class="tag" id="src">–</div></header><div class="strings" id="strings"></div><section class="stage" id="stage"><canvas id="himmeli"></canvas><div class="center" id="center"><div class="big" id="big"></div><div class="unit" id="unit"></div></div><div class="status" id="status">Napauta Aloita</div></section><section class="sheet"><canvas id="spectrum"></canvas><canvas id="zoom"></canvas></section><div class="readout" aria-label="Mittaukset"><span>Hz <b><span id="hz"></span></b></span><span>Huojunta <b><span id="beat"></span></b></span><span>Sävelet <b><span id="pitches"></span></b></span><span>Sointu <b><span id="chord"></span></b></span></div></main><div class="start" id="start"><div class="start-card"><canvas id="mini" width="160" height="160" aria-hidden="true"></canvas><h2>Himmeli</h2><p>Kun himmeli on tasapainossa ja paikallaan, kieli on vireessä. Kallistuu vasemmalle: matala. Oikealle: korkea.</p><button id="go" class="go">Aloita</button><button id="demo" class="demo-link">Demo ilman mikrofonia</button><p class="err" id="err"></p></div></div><script src="../../tuning.js"></script><script src="../../dsp.js"></script><script src="../../engine.js"></script><script src="../shared/roto-ui.js"></script><script src="app.js"></script></body></html>
+<!doctype html>
+<html lang="fi">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob: mediastream:; font-src 'self' data:; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#efe4cf">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>Himmeli – jouluviritin</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="paper" aria-hidden="true"></div>
+  <div class="cutouts" aria-hidden="true">
+    <div class="spruce s1"></div><div class="spruce s2"></div><div class="spruce s3"></div>
+    <div class="star st1"></div><div class="star st2"></div>
+  </div>
+  <canvas id="snow" aria-hidden="true"></canvas>
+
+  <main id="app">
+    <header class="top">
+      <div><h1>Himmeli</h1><p id="mode-label">Paperinen jouluviritin</p></div>
+      <div class="tag" id="src">–</div>
+    </header>
+
+    <div class="strings" id="strings"></div>
+
+    <section class="stage" id="stage">
+      <canvas id="himmeli"></canvas>
+      <div class="center" id="center">
+        <div class="big" id="big"></div>
+        <div class="unit" id="unit"></div>
+      </div>
+      <div class="status" id="status">Napauta Aloita</div>
+    </section>
+
+    <section class="sheet">
+      <canvas id="spectrum"></canvas>
+      <canvas id="zoom"></canvas>
+    </section>
+
+    <div class="readout" aria-label="Mittaukset">
+      <span>Hz <b><span id="hz"></span></b></span>
+      <span>Huojunta <b><span id="beat"></span></b></span>
+      <span>Sävelet <b><span id="pitches"></span></b></span>
+      <span>Sointu <b><span id="chord"></span></b></span>
+    </div>
+  </main>
+
+  <div class="start" id="start">
+    <div class="start-card">
+      <canvas id="mini" width="160" height="160" aria-hidden="true"></canvas>
+      <h2>Himmeli</h2>
+      <p>Kun himmeli on tasapainossa ja paikallaan, kieli on vireessä. Kallistuu vasemmalle: matala. Oikealle: korkea.</p>
+      <button id="go" class="go">Aloita</button>
+      <button id="demo" class="demo-link">Demo ilman mikrofonia</button>
+      <p class="err" id="err"></p>
+    </div>
+  </div>
+
+  <script src="../../tuning.js"></script><script src="../../dsp.js"></script><script src="../../engine.js"></script>
+  <script src="../shared/roto-ui.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

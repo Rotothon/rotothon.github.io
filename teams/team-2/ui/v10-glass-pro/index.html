@@ -1,1 +1,75 @@
-<!doctype html><html lang="fi"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob: mediastream:; font-src 'self' data:; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#040506"><title>Lasi Pro – jouluviritin</title><link rel="stylesheet" href="style.css"></head><body><canvas id="bg" aria-hidden="true"></canvas><main id="app"><header class="hero"><div class="hero-top"><span class="spark">✦</span><span id="mode-label">Kuunnellaan</span><span class="src" id="src">–</span></div><div class="hero-main"><div class="hero-str"><span id="h-str">–</span><small id="h-num"></small></div><div class="hero-c"><span id="h-c">––</span><small>senttiä</small></div></div><div class="hero-bar"><div class="hb-zone"></div><div class="hb-mid"></div><i id="h-dot"></i></div><div class="hero-foot"><span>− matala</span><span class="state" id="h-state">Soita kieltä</span><span>korkea +</span></div></header><section class="card glass"><div class="card-h"><span><b class="spark">✦</b> Spektri</span><span id="zoom-info">kaksoisnapautus: zoomaa · nipistä</span></div><canvas id="spectrum"></canvas><canvas id="waterfall"></canvas></section><section class="sheet glass"><div class="grabber"></div><nav class="tabs" id="tabs"><span class="tab-thumb" id="tab-thumb"></span><button data-mode="single">Vire</button><button data-mode="beat">Huojunta</button><button data-mode="strum">Rämpytys</button><button data-mode="chord">Sointu</button></nav><div class="panes"><div class="pane" data-pane="single"><div class="chips" id="chips"></div><div class="kv"><span>Taajuus</span><b><span id="hz"></span> Hz</b><span>Tavoite</span><b id="target">–</b></div></div><div class="pane" data-pane="beat"><div class="beat-row"><div class="beat-big"><span id="b-big">–</span><small>Hz</small></div><div class="pair" id="pair"></div></div><canvas id="envelope"></canvas><div class="kv"><span>Huojunta</span><b><span id="beat"></span> Hz</b></div></div><div class="pane" data-pane="strum"><div class="rows" id="rows"></div><div class="kv"><span>Sävelkorkeudet</span><b id="pitches"></b></div></div><div class="pane" data-pane="chord"><div class="chord-big" id="c-name">–</div><div class="cnotes" id="c-notes"></div><div class="kv"><span>Sointu</span><b id="chord"></b></div></div></div></section></main><div class="start" id="start"><div class="pad"><div class="orb"></div></div><h2>Jouluviritin Pro</h2><p>Spektri, vesiputous ja huojunta reaaliajassa.</p><button class="go" id="go">Aloita</button><button class="demo" id="demo">Demo</button><p class="err" id="err"></p></div><canvas id="fx" aria-hidden="true"></canvas><script src="../../tuning.js"></script><script src="../../dsp.js"></script><script src="../../engine.js"></script><script src="../shared/roto-ui.js"></script><script src="app.js"></script></body></html>
+<!doctype html>
+<html lang="fi">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob: mediastream:; font-src 'self' data:; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#040506">
+  <title>Lasi Pro – jouluviritin</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <canvas id="bg" aria-hidden="true"></canvas>
+  <main id="app">
+    <header class="hero">
+      <div class="hero-top"><span class="spark">✦</span><span id="mode-label">Kuunnellaan</span><span class="src" id="src">–</span></div>
+      <div class="hero-main">
+        <div class="hero-str"><span id="h-str">–</span><small id="h-num"></small></div>
+        <div class="hero-c"><span id="h-c">––</span><small>senttiä</small></div>
+      </div>
+      <div class="hero-bar"><div class="hb-zone"></div><div class="hb-mid"></div><i id="h-dot"></i></div>
+      <div class="hero-foot"><span>− matala</span><span class="state" id="h-state">Soita kieltä</span><span>korkea +</span></div>
+    </header>
+
+    <section class="card glass">
+      <div class="card-h"><span><b class="spark">✦</b> Spektri</span><span id="zoom-info">kaksoisnapautus: zoomaa · nipistä</span></div>
+      <canvas id="spectrum"></canvas>
+      <canvas id="waterfall"></canvas>
+    </section>
+
+    <section class="sheet glass">
+      <div class="grabber"></div>
+      <nav class="tabs" id="tabs">
+        <span class="tab-thumb" id="tab-thumb"></span>
+        <button data-mode="single">Vire</button><button data-mode="beat">Huojunta</button>
+        <button data-mode="strum">Rämpytys</button><button data-mode="chord">Sointu</button>
+      </nav>
+      <div class="panes">
+        <div class="pane" data-pane="single">
+          <div class="chips" id="chips"></div>
+          <div class="kv"><span>Taajuus</span><b><span id="hz"></span> Hz</b><span>Tavoite</span><b id="target">–</b></div>
+        </div>
+        <div class="pane" data-pane="beat">
+          <div class="beat-row"><div class="beat-big"><span id="b-big">–</span><small>Hz</small></div><div class="pair" id="pair"></div></div>
+          <canvas id="envelope"></canvas>
+          <div class="kv"><span>Huojunta</span><b><span id="beat"></span> Hz</b></div>
+        </div>
+        <div class="pane" data-pane="strum">
+          <div class="rows" id="rows"></div>
+          <div class="kv"><span>Sävelkorkeudet</span><b id="pitches"></b></div>
+        </div>
+        <div class="pane" data-pane="chord">
+          <div class="chord-big" id="c-name">–</div>
+          <div class="cnotes" id="c-notes"></div>
+          <div class="kv"><span>Sointu</span><b id="chord"></b></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="start" id="start">
+    <div class="pad"><div class="orb"></div></div>
+    <h2>Jouluviritin Pro</h2>
+    <p>Spektri, vesiputous ja huojunta reaaliajassa.</p>
+    <button class="go" id="go">Aloita</button>
+    <button class="demo" id="demo">Demo</button>
+    <p class="err" id="err"></p>
+  </div>
+  <canvas id="fx" aria-hidden="true"></canvas>
+  <script src="../../tuning.js"></script>
+  <script src="../../dsp.js"></script>
+  <script src="../../engine.js"></script>
+  <script src="../shared/roto-ui.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
