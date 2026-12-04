@@ -15,17 +15,22 @@ concurrency:            # one deploy at a time; a newer push replaces the queued
   group: pages
   cancel-in-progress: false
 jobs:
-  deploy:
+  build:                # upload in its own job: deploy-pages then finds the artifact (in one job it raced: "Found 0 artifact(s)", 4.12.)
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3   # leaves out .git and .github
         with:
           path: .
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - id: deployment
         uses: actions/deploy-pages@v4
